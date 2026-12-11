@@ -3,7 +3,7 @@ import {
   CHARACTER_IDS,
   EDITION_BY_ID,
   MAX_ANSWER_LENGTH,
-  PHASES,
+  PHASES_BY_EDITION,
   QUESTION_TYPE_LABEL,
   RARITY_BY_ID,
   SECONDS_PER_QUESTION,
@@ -101,7 +101,7 @@ export function Multiplayer({ go, code: initialCode }: { go: Go; code?: string }
           lastPhase.current = m.phase.index;
           setTransition(m.phase);
           sfx('door');
-          setAmbience(m.phase.index);
+          setAmbience(m.phase);
           window.setTimeout(() => setTransition(null), getProfile().settings.reducedMotion ? 500 : 1900);
         }
         break;
@@ -384,11 +384,11 @@ export function Multiplayer({ go, code: initialCode }: { go: Go; code?: string }
   const me = room.players.find((p) => p.id === you);
   const isHost = !!me?.isHost;
   const sorted = [...room.players].sort((a, b) => b.score - a.score);
-  const phase = q?.phase ?? PHASES[0]!;
+  const phase = q?.phase ?? PHASES_BY_EDITION[room.edition][0]!;
 
   return (
     <div className={`game multi ${danger ? 'is-danger' : ''} vhs-${profile.settings.vhs}`}>
-      <Room phase={room.phase === 'lobby' ? 1 : phase.index} danger={danger} dim={room.phase === 'lobby' || room.phase === 'final'} />
+      <Room phase={room.phase === 'lobby' ? 1 : phase.scene} set={room.phase === 'lobby' ? PHASES_BY_EDITION[room.edition][0]!.set : phase.set} danger={danger} dim={room.phase === 'lobby' || room.phase === 'final'} />
       <header className="hud">
         <button className="hud-exit" onClick={leave} aria-label="Salir de la habitación">✕ <span>Salir</span></button>
         <div className="hud-center">

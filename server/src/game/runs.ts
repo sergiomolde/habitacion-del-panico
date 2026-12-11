@@ -302,7 +302,7 @@ async function buildServed(run: RunRow, idx: number, deadline: number, now: numb
     question: toPublic(q),
     deadline,
     serverNow: now,
-    phase: phaseForQuestion(idx, run.mode === 'endless' ? 999 : QUESTIONS_PER_RUN),
+    phase: phaseForQuestion(idx, run.mode === 'endless' ? 999 : QUESTIONS_PER_RUN, run.edition),
   };
 }
 

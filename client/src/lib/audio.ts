@@ -1,9 +1,12 @@
+import { PHASES_BY_EDITION, type Phase, type SceneSet } from '@hdp/shared';
 import { getProfile } from './profile';
 
 // ─────────────────────────────────────────────────────────────
 // Motor de sonido 100 % sintetizado (Web Audio): sin ficheros, sin
-// licencias. Ambiente propio para cada estancia, latido de corazón con
-// poco tiempo, efectos y una caja de música opcional.
+// licencias. Cada versión suena distinto: terror (drones y latidos),
+// clásica (plató de concurso) y dibujos (xilófono, muelles y pitos).
+// Ambiente propio para cada estancia, aviso de poco tiempo, efectos y
+// música opcional. En la global suena el escenario que se ve.
 // Tres canales con volumen independiente: efectos, ambiente y música.
 // ─────────────────────────────────────────────────────────────
 
@@ -16,6 +19,10 @@ let ambience: { nodes: AudioNode[]; gain: GainNode; stop: () => void } | null = 
 let heartbeatTimer: number | null = null;
 let musicTimer: number | null = null;
 let currentPhase = 0;
+/** Escenario que suena ahora (en partida); fuera de ella, el de la versión elegida. */
+let currentSet: SceneSet | null = null;
+
+const soundSet = (): SceneSet => currentSet ?? PHASES_BY_EDITION[getProfile().settings.edition][0]!.set;
 
 function ac(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -105,10 +112,21 @@ function noiseBurst(dur: number, vol: number, filterFreq: number, when = 0, q = 
   src.stop(t + dur + 0.1);
 }
 
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]!;
+const A: Bus = 'ambience';
+
 export type Sfx = 'click' | 'submit' | 'tick' | 'stamp' | 'good' | 'great' | 'bad' | 'door' | 'phone' | 'achievement' | 'whoosh' | 'static' | 'heartbeat';
 
 export function sfx(name: Sfx) {
   if (!getProfile().settings.sound) return;
+  const set = soundSet();
+  if (set === 'clasica') return sfxClasica(name);
+  if (set === 'dibujos') return sfxDibujos(name);
+  sfxTerror(name);
+}
+
+function sfxTerror(name: Sfx) {
   switch (name) {
     case 'click':
       tone(880, 0.05, 'triangle', 0.05);
@@ -161,6 +179,142 @@ export function sfx(name: Sfx) {
   }
 }
 
+
+// Plató de concurso: campanas, zumbador, redoble y aplausos.
+const applause = (dur = 1.6, vol = 0.12, when = 0, bus: Bus = 'sfx') => {
+  for (let i = 0; i < dur * 22; i++) noiseBurst(0.05, vol * rnd(0.4, 1), rnd(1500, 3200), when + i / 22 + rnd(0, 0.04), 2, 'bandpass', undefined, bus);
+};
+const drumroll = (dur = 1, vol = 0.1, when = 0, bus: Bus = 'sfx') => {
+  for (let i = 0; i < dur * 28; i++) noiseBurst(0.04, vol * (0.5 + i / (dur * 56)), 900, when + i / 28, 1.5, 'bandpass', undefined, bus);
+};
+const ding = (f: number, vol = 0.1, when = 0, bus: Bus = 'sfx') => [1, 2.4, 4.1].forEach((m, i) => tone(f * m, 1.2 - i * 0.3, 'sine', vol / (i + 1.5), when, undefined, bus));
+
+function sfxClasica(name: Sfx) {
+  switch (name) {
+    case 'click':
+      tone(1200, 0.04, 'sine', 0.05);
+      break;
+    case 'submit':
+      ding(660, 0.07);
+      break;
+    case 'tick':
+      tone(1800, 0.03, 'square', 0.03);
+      break;
+    case 'stamp': // respuesta registrada: «clac» del pulsador
+      noiseBurst(0.06, 0.3, 1200, 0, 3, 'bandpass');
+      tone(520, 0.12, 'triangle', 0.08);
+      break;
+    case 'good':
+      ding(784, 0.1);
+      ding(988, 0.08, 0.12);
+      break;
+    case 'great':
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.5, 'sawtooth', 0.035, i * 0.11));
+      [523, 659, 784].forEach((f) => tone(f, 1.1, 'triangle', 0.06, 0.5));
+      applause(1.4, 0.08, 0.3);
+      break;
+    case 'bad': // zumbador de error
+      tone(110, 0.55, 'square', 0.06);
+      tone(117, 0.55, 'square', 0.05);
+      break;
+    case 'door': // cambio de escenario: redoble y platillo
+      drumroll(0.8, 0.1);
+      noiseBurst(0.9, 0.12, 7000, 0.8, 0.5, 'highpass');
+      break;
+    case 'phone':
+      [784, 988, 1175, 988].forEach((f, i) => tone(f, 0.16, 'triangle', 0.07, i * 0.15));
+      break;
+    case 'achievement':
+      [659, 784, 988, 1319].forEach((f, i) => ding(f, 0.07, i * 0.1));
+      break;
+    case 'whoosh':
+      noiseBurst(0.4, 0.15, 800, 0, 2, 'bandpass', 3000);
+      break;
+    case 'static': // murmullo del público
+      noiseBurst(0.5, 0.08, 900, 0, 1.5, 'bandpass', 700);
+      break;
+    case 'heartbeat': // reloj de concurso
+      tone(1500, 0.03, 'square', 0.04);
+      break;
+  }
+}
+
+// Dibujos animados: xilófono, muelles, pito de émbolo y «bonk».
+const xylo = (f: number, vol = 0.1, when = 0, bus: Bus = 'sfx') => {
+  tone(f, 0.25, 'sine', vol, when, undefined, bus);
+  tone(f * 4, 0.06, 'sine', vol / 3, when, undefined, bus);
+};
+const boing = (from = 180, to = 420, when = 0, bus: Bus = 'sfx') => {
+  const c = ac();
+  if (!c || !master) return;
+  const t = c.currentTime + when;
+  const o = c.createOscillator();
+  const lfo = c.createOscillator();
+  const lg = c.createGain();
+  const g = c.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + 0.35);
+  lfo.frequency.value = 18;
+  lg.gain.value = 40;
+  lfo.connect(lg).connect(o.frequency);
+  env(g, t, 0.01, 0.12, 0.45);
+  o.connect(g).connect(out(bus));
+  o.start(t);
+  lfo.start(t);
+  o.stop(t + 0.5);
+  lfo.stop(t + 0.5);
+};
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+
+function sfxDibujos(name: Sfx) {
+  switch (name) {
+    case 'click':
+      tone(900, 0.05, 'sine', 0.06, 0, 1400);
+      break;
+    case 'submit':
+      boing(220, 520);
+      break;
+    case 'tick':
+      tone(1100, 0.04, 'triangle', 0.05);
+      break;
+    case 'stamp': // «bonk»
+      tone(300, 0.18, 'sine', 0.18, 0, 90);
+      noiseBurst(0.05, 0.15, 500, 0, 2, 'lowpass');
+      break;
+    case 'good':
+      [0, 4, 7].forEach((st, i) => xylo(523 * Math.pow(2, st / 12), 0.1, i * 0.08));
+      break;
+    case 'great':
+      PENTA.forEach((st, i) => xylo(523 * Math.pow(2, st / 12), 0.08, i * 0.05));
+      [0, 0.1, 0.2].forEach((w) => tone(rnd(2200, 3200), 0.4, 'sine', 0.03, 0.45 + w));
+      break;
+    case 'bad': // trombón triste «wah wah»
+      [392, 370, 349].forEach((f, i) => tone(f, 0.35, 'sawtooth', 0.045, i * 0.32, f * 0.96));
+      tone(330, 0.8, 'sawtooth', 0.045, 0.96, 300);
+      break;
+    case 'door': // pito de émbolo hacia arriba y «pop»
+      tone(500, 0.5, 'sine', 0.08, 0, 1800);
+      tone(1200, 0.06, 'sine', 0.1, 0.55, 600);
+      break;
+    case 'phone':
+      [0, 7, 12, 7].forEach((st, i) => xylo(659 * Math.pow(2, st / 12), 0.08, i * 0.12));
+      break;
+    case 'achievement':
+      PENTA.slice(2).forEach((st, i) => xylo(784 * Math.pow(2, st / 12), 0.07, i * 0.06));
+      break;
+    case 'whoosh': // carrerilla
+      noiseBurst(0.35, 0.18, 600, 0, 3, 'bandpass', 3500);
+      break;
+    case 'static':
+      boing(140, 300);
+      break;
+    case 'heartbeat': // tic-tac de dibujos
+      tone(Math.random() < 0.5 ? 900 : 700, 0.06, 'triangle', 0.08);
+      break;
+  }
+}
+
 /**
  * Cada estancia tiene su propio paisaje sonoro: un dron de fondo, «aire»
  * filtrado y sucesos puntuales aleatorios (goteos, crujidos, pasos…).
@@ -171,12 +325,11 @@ interface AmbienceDef {
   detune: number; // batido entre osciladores
   air: { freq: number; vol: number; lfo: number; type: BiquadFilterType };
   hum?: number; // zumbido eléctrico (Hz)
+  /** Acorde suave (múltiplos de `drone`) en lugar del dron inquietante: clásica y dibujos. */
+  chord?: number[];
   events: Array<{ every: [number, number]; play: () => void }>;
 }
 
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]!;
-const A: Bus = 'ambience';
 
 const drip = () => {
   const f = rnd(900, 1500);
@@ -198,7 +351,7 @@ const rocking = () => [0, 1.2].forEach((w) => noiseBurst(0.4, 0.06, 380, w, 14, 
 const heartbeatFar = () => [0, 0.2].forEach((w, i) => tone(48, 0.14, 'sine', i ? 0.12 : 0.16, w, undefined, A));
 const bell = () => [1, 2.76, 5.4].forEach((m, i) => tone(110 * m, 2.5 - i * 0.6, 'sine', 0.04 / (i + 1), 0, undefined, A));
 
-const AMBIENCES: Record<number, AmbienceDef> = {
+const TERROR_AMBIENCES: Record<number, AmbienceDef> = {
   // 1 · La habitación: casi silencio, nevera lejana y algún crujido.
   1: { drone: 55, detune: 0.3, air: { freq: 320, vol: 0.025, lfo: 0.06, type: 'lowpass' }, hum: 50, events: [{ every: [9, 16], play: creak }] },
   // 2 · El hotel: pasillo con moqueta, ascensor que suena y pasos.
@@ -215,26 +368,100 @@ const AMBIENCES: Record<number, AmbienceDef> = {
   7: { drone: 37, detune: 3, air: { freq: 600, vol: 0.06, lfo: 0.3, type: 'bandpass' }, events: [{ every: [8, 14], play: bell }, { every: [5, 10], play: knock }, { every: [3.5, 7], play: heartbeatFar }] },
 };
 
-/** Ambiente continuo según la estancia (1–7). */
-export function setAmbience(phase: number) {
-  currentPhase = phase;
+// ── Sonidos de ambiente de la clásica ──
+const murmur = () => noiseBurst(rnd(1.5, 2.5), 0.05, rnd(500, 900), 0, 1.2, 'bandpass', rnd(600, 1000), A);
+const clap = () => applause(rnd(1.2, 2), 0.05, 0, A);
+const clockTick = () => [0, 1].forEach((w, i) => tone(i ? 1400 : 1700, 0.03, 'square', 0.015, w, undefined, A));
+const page = () => noiseBurst(0.35, 0.05, 3500, 0, 1, 'highpass', 6000, A);
+const bubble = () => {
+  const f = rnd(300, 700);
+  tone(f, 0.12, 'sine', 0.05, 0, f * 2.2, A);
+};
+const beep = () => [0, 0.18].forEach((w) => tone(pick([1320, 1568, 1760]), 0.08, 'sine', 0.03, w, undefined, A));
+const whistle = () => tone(2600, 0.5, 'sine', 0.035, 0, 2500, A);
+const bassDrum = () => [0, 0.5, 1].forEach((w) => tone(70, 0.2, 'sine', 0.12, w, 45, A));
+const footstepEcho = () => [0, 0.6, 1.2].forEach((w) => noiseBurst(0.1, 0.06, 800, w, 3, 'bandpass', undefined, A));
+const sparkle = () => [0, 0.12, 0.24].forEach((w) => tone(rnd(1800, 2800), 0.6, 'sine', 0.012, w, undefined, A));
+const motor = () => tone(90, 1.4, 'sawtooth', 0.012, 0, 130, A);
+const roll = () => drumroll(rnd(0.8, 1.4), 0.05, 0, A);
+
+const CLASICA_AMBIENCES: Record<number, AmbienceDef> = {
+  // 1 · El plató: público que murmura, algún aplauso y focos que zumban.
+  1: { drone: 130.8, detune: 0, chord: [1, 1.26, 1.5], air: { freq: 800, vol: 0.02, lfo: 0.05, type: 'bandpass' }, hum: 100, events: [{ every: [5, 9], play: murmur }, { every: [14, 24], play: clap }] },
+  // 2 · La biblioteca: reloj de pared, páginas y silencio.
+  2: { drone: 110, detune: 0, chord: [1, 1.5, 2], air: { freq: 300, vol: 0.012, lfo: 0.03, type: 'lowpass' }, events: [{ every: [2, 2], play: clockTick }, { every: [7, 13], play: page }] },
+  // 3 · El laboratorio: burbujas y pitidos de aparatos.
+  3: { drone: 146.8, detune: 0, chord: [1, 1.26, 1.5], air: { freq: 500, vol: 0.012, lfo: 0.1, type: 'lowpass' }, hum: 120, events: [{ every: [0.8, 2.2], play: bubble }, { every: [5, 10], play: beep }] },
+  // 4 · El estadio: la grada ruge, bombo y silbato.
+  4: { drone: 98, detune: 0, chord: [1, 1.5, 2], air: { freq: 700, vol: 0.05, lfo: 0.15, type: 'bandpass' }, events: [{ every: [6, 11], play: bassDrum }, { every: [12, 20], play: whistle }, { every: [9, 15], play: clap }] },
+  // 5 · El museo: pasos con eco y una campanilla lejana.
+  5: { drone: 87.3, detune: 0, chord: [1, 1.5, 2.52], air: { freq: 400, vol: 0.015, lfo: 0.04, type: 'lowpass' }, events: [{ every: [8, 14], play: footstepEcho }, { every: [12, 20], play: chime }] },
+  // 6 · El observatorio: brisa nocturna, destellos y el motor de la cúpula.
+  6: { drone: 116.5, detune: 0, chord: [1, 1.5, 2.24], air: { freq: 600, vol: 0.03, lfo: 0.08, type: 'bandpass' }, events: [{ every: [4, 8], play: sparkle }, { every: [14, 22], play: motor }] },
+  // 7 · La gran final: redobles, público expectante y aplausos.
+  7: { drone: 130.8, detune: 0, chord: [1, 1.26, 1.5, 2], air: { freq: 900, vol: 0.035, lfo: 0.2, type: 'bandpass' }, events: [{ every: [7, 12], play: roll }, { every: [6, 10], play: murmur }, { every: [10, 16], play: clap }] },
+};
+
+// ── Sonidos de ambiente de los dibujos ──
+const musicBox = () => [0, 0.25, 0.5].forEach((w) => xylo(pick([1047, 1175, 1319, 1568, 1760]), 0.025, w, A));
+const squeak = () => tone(rnd(1200, 1600), 0.15, 'sine', 0.03, 0, rnd(1800, 2400), A);
+const windup = () => { for (let i = 0; i < 6; i++) noiseBurst(0.02, 0.06, 3000, i * 0.07, 6, 'bandpass', undefined, A); };
+const bird = () => [0, 0.14, 0.28].forEach((w) => tone(rnd(2200, 3000), 0.1, 'sine', 0.025, w, rnd(3200, 3800), A));
+const cricket = () => { for (let i = 0; i < 5; i++) tone(4200, 0.03, 'square', 0.006, i * 0.06, undefined, A); };
+const owl = () => [0, 0.45].forEach((w) => tone(392, 0.35, 'sine', 0.04, w, 349, A));
+const whale = () => tone(rnd(180, 240), 2.2, 'sine', 0.03, 0, rnd(300, 380), A);
+const snore = () => noiseBurst(1.6, 0.06, 180, 0, 2, 'bandpass', 380, A);
+const flap = () => [0, 0.15, 0.3].forEach((w) => noiseBurst(0.08, 0.04, 900, w, 1, 'bandpass', undefined, A));
+const ping = () => tone(rnd(1400, 2000), 0.9, 'sine', 0.025, 0, rnd(700, 900), A);
+const beepBoop = () => [0, 0.12, 0.24].forEach((w) => tone(pick([660, 880, 990, 1320]), 0.07, 'square', 0.012, w, undefined, A));
+const gear = () => { for (let i = 0; i < 4; i++) noiseBurst(0.03, 0.08, 1500, i * 0.18, 4, 'bandpass', undefined, A); };
+const scribble = () => noiseBurst(rnd(0.6, 1), 0.035, 4000, 0, 2, 'bandpass', 2500, A);
+const projector = () => { for (let i = 0; i < 18; i++) noiseBurst(0.015, 0.04, 2500, i * 0.042, 3, 'bandpass', undefined, A); };
+
+const DIBUJOS_AMBIENCES: Record<number, AmbienceDef> = {
+  // 1 · El cuarto de juegos: caja de música, juguetes que chirrían y cuerda.
+  1: { drone: 174.6, detune: 0, chord: [1, 1.26, 1.5], air: { freq: 400, vol: 0.008, lfo: 0.05, type: 'lowpass' }, events: [{ every: [5, 9], play: musicBox }, { every: [9, 15], play: squeak }, { every: [13, 20], play: windup }] },
+  // 2 · El bosque encantado: pájaros, grillos y un búho.
+  2: { drone: 130.8, detune: 0, chord: [1, 1.5, 2.52], air: { freq: 800, vol: 0.02, lfo: 0.08, type: 'bandpass' }, events: [{ every: [3, 7], play: bird }, { every: [2, 4], play: cricket }, { every: [14, 22], play: owl }] },
+  // 3 · El fondo del mar: burbujas, agua y un cántico de ballena.
+  3: { drone: 110, detune: 0, chord: [1, 1.5, 2], air: { freq: 250, vol: 0.05, lfo: 0.06, type: 'lowpass' }, events: [{ every: [0.7, 2], play: bubble }, { every: [12, 20], play: whale }] },
+  // 4 · El castillo: el dragón ronca, banderas al viento y pájaros.
+  4: { drone: 98, detune: 0, chord: [1, 1.26, 1.5], air: { freq: 600, vol: 0.025, lfo: 0.1, type: 'bandpass' }, events: [{ every: [6, 9], play: snore }, { every: [8, 14], play: flap }, { every: [10, 16], play: bird }] },
+  // 5 · El espacio: destellos, señales de radio y pitidos de la nave.
+  5: { drone: 123.5, detune: 0, chord: [1, 1.5, 2.24, 3], air: { freq: 1200, vol: 0.01, lfo: 0.04, type: 'bandpass' }, events: [{ every: [4, 7], play: ping }, { every: [6, 11], play: beepBoop }, { every: [5, 9], play: sparkle }] },
+  // 6 · La guarida del villano: engranajes, máquinas y pitidos.
+  6: { drone: 82.4, detune: 0, chord: [1, 1.19, 1.5], air: { freq: 300, vol: 0.02, lfo: 0.15, type: 'lowpass' }, hum: 60, events: [{ every: [3, 6], play: gear }, { every: [5, 9], play: beepBoop }, { every: [12, 18], play: motor }] },
+  // 7 · El estudio de animación: lápices, proyector y claqueta.
+  7: { drone: 146.8, detune: 0, chord: [1, 1.26, 1.5, 2], air: { freq: 500, vol: 0.01, lfo: 0.05, type: 'lowpass' }, events: [{ every: [4, 8], play: scribble }, { every: [10, 16], play: projector }, { every: [9, 14], play: musicBox }] },
+};
+
+const AMBIENCES: Record<SceneSet, Record<number, AmbienceDef>> = { terror: TERROR_AMBIENCES, clasica: CLASICA_AMBIENCES, dibujos: DIBUJOS_AMBIENCES };
+
+/** Ambiente continuo según la estancia: su versión (juego de escenarios) y su nivel. */
+export function setAmbience(level: Phase) {
   const s = getProfile().settings;
-  if (!s.sound && !s.music) return stopAmbience();
+  stopSound();
+  currentPhase = level.index;
+  currentSet = level.set;
+  const phase = level.index;
+  if (!s.sound && !s.music) return;
   const c = ac();
   if (!c || !master) return;
-  stopAmbience();
-  const def = AMBIENCES[Math.max(1, Math.min(7, phase))]!;
+  const def = AMBIENCES[level.set][Math.max(1, Math.min(7, level.scene))]!;
   const gain = c.createGain();
   gain.gain.value = 0.0001;
   gain.connect(out('ambience'));
   const nodes: AudioNode[] = [];
 
-  // Dron: dos osciladores casi iguales (batido) y un armónico
-  for (const [freq, type, vol] of [
-    [def.drone, 'sine', 0.12],
-    [def.drone + def.detune, 'sine', 0.1],
-    [def.drone * 1.5, 'triangle', 0.02 + phase * 0.006],
-  ] as const) {
+  // Dron: dos osciladores casi iguales (batido) y un armónico; o un acorde suave
+  const voices: Array<readonly [number, OscillatorType, number]> = def.chord
+    ? def.chord.map((m, i) => [def.drone * m, i ? 'sine' : 'triangle', 0.03 / (1 + i * 0.4)] as const)
+    : [
+        [def.drone, 'sine', 0.12],
+        [def.drone + def.detune, 'sine', 0.1],
+        [def.drone * 1.5, 'triangle', 0.02 + phase * 0.006],
+      ];
+  for (const [freq, type, vol] of voices) {
     const o = c.createOscillator();
     o.type = type;
     o.frequency.value = freq;
@@ -312,10 +539,16 @@ export function setAmbience(phase: number) {
   if (s.music) startMusic();
 }
 
-export function stopAmbience() {
+function stopSound() {
   ambience?.stop();
   ambience = null;
   stopMusic();
+}
+
+/** Fin de la partida: se calla el ambiente y los efectos vuelven a la versión elegida. */
+export function stopAmbience() {
+  stopSound();
+  currentSet = null;
 }
 
 export function setDanger(on: boolean) {
@@ -325,24 +558,42 @@ export function setDanger(on: boolean) {
   }
   if (on && getProfile().settings.sound) {
     sfx('heartbeat');
-    heartbeatTimer = window.setInterval(() => sfx('heartbeat'), 700);
+    heartbeatTimer = window.setInterval(() => sfx('heartbeat'), soundSet() === 'terror' ? 700 : 500);
   }
 }
 
-// Caja de música: notas sueltas de una escala menor, cada vez más disonantes.
+// Música opcional. Terror: caja de música en escala menor, cada vez más
+// disonante. Clásica: «música de pensar» de concurso (bajo y campana).
+// Dibujos: xilófono saltarín con bajo de «chunda-chunda».
 const SCALE = [0, 2, 3, 7, 8, 12, 14, 15];
+const MAJOR_PENTA = [0, 2, 4, 7, 9, 12];
 function startMusic() {
   stopMusic();
+  const set = soundSet();
+  let beat = 0;
+  const M: Bus = 'music';
   const play = () => {
     if (!getProfile().settings.music) return;
-    const root = 523.25 / Math.pow(2, currentPhase / 24);
-    const step = SCALE[Math.floor(Math.random() * SCALE.length)]!;
-    const detune = currentPhase >= 5 ? (Math.random() - 0.5) * 0.04 : 0;
-    tone(root * Math.pow(2, step / 12) * (1 + detune), 1.4, 'sine', 0.035, 0, undefined, 'music');
-    tone(root * 2 * Math.pow(2, step / 12), 0.6, 'triangle', 0.012, 0, undefined, 'music');
+    if (set === 'clasica') {
+      const bass = [130.8, 98, 110, 98][Math.floor(beat / 4) % 4]!;
+      tone(beat % 2 ? bass * 1.5 : bass, 0.25, 'triangle', 0.05, 0, undefined, M);
+      if (beat % 2 === 0) tone(523.25 * Math.pow(2, pick(MAJOR_PENTA) / 12), 0.5, 'sine', 0.025, 0, undefined, M);
+    } else if (set === 'dibujos') {
+      const root = [174.6, 130.8, 146.8, 130.8][Math.floor(beat / 8) % 4]!;
+      tone(beat % 2 ? root * 1.5 : root, 0.15, 'triangle', 0.05, 0, undefined, M);
+      if (Math.random() < 0.7) xylo(698.5 * Math.pow(2, pick(MAJOR_PENTA) / 12), 0.03, 0.05, M);
+    } else {
+      const root = 523.25 / Math.pow(2, currentPhase / 24);
+      const step = SCALE[Math.floor(Math.random() * SCALE.length)]!;
+      const detune = currentPhase >= 5 ? (Math.random() - 0.5) * 0.04 : 0;
+      tone(root * Math.pow(2, step / 12) * (1 + detune), 1.4, 'sine', 0.035, 0, undefined, M);
+      tone(root * 2 * Math.pow(2, step / 12), 0.6, 'triangle', 0.012, 0, undefined, M);
+    }
+    beat++;
   };
   play();
-  musicTimer = window.setInterval(play, 900 + Math.random() * 600);
+  const ms = set === 'clasica' ? 480 : set === 'dibujos' ? 360 : 900 + Math.random() * 600;
+  musicTimer = window.setInterval(play, ms);
 }
 function stopMusic() {
   if (musicTimer) clearInterval(musicTimer);

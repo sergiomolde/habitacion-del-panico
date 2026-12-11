@@ -216,7 +216,7 @@ async function snapshot(code: string, you: string): Promise<MultiSnapshot> {
   };
   if (room.phase === 'question' || room.phase === 'reveal') {
     const q = await getQuestion(ids[room.idx]!);
-    if (q) snap.question = { index: room.idx, question: toPublic(q), deadline: room.deadline, phase: phaseForQuestion(room.idx) };
+    if (q) snap.question = { index: room.idx, question: toPublic(q), deadline: room.deadline, phase: phaseForQuestion(room.idx, undefined, asEdition(room.edition)) };
     const mine = byPlayer.get(you);
     if (mine?.verdict) snap.myVerdict = { index: room.idx, verdict: JSON.parse(mine.verdict) as Verdict };
   }

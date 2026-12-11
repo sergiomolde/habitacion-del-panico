@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   MAX_ANSWER_LENGTH,
-  PHASES,
+  PHASES_BY_EDITION,
   QUESTION_TYPE_LABEL,
   RARITY_BY_ID,
   SECONDS_PER_QUESTION,
@@ -42,7 +42,7 @@ export function Game({ mode, packId, date, title, onExit, onFinished }: GameProp
   const [stage, setStage] = useState<Stage>('starting');
   const [run, setRun] = useState<RunStartResponse | null>(null);
   const [served, setServed] = useState<ServedQuestion | null>(null);
-  const [phase, setPhase] = useState<Phase>(PHASES[0]!);
+  const [phase, setPhase] = useState<Phase>(PHASES_BY_EDITION[profile.settings.edition][0]!);
   const [answer, setAnswer] = useState('');
   const [verdict, setVerdict] = useState<(Verdict & { elapsedMs?: number }) | null>(null);
   const [score, setScore] = useState(0);
@@ -100,12 +100,12 @@ export function Game({ mode, packId, date, title, onExit, onFinished }: GameProp
   /** Muestra la transición de estancia si cambia y pide la siguiente pregunta al servidor. */
   const advance = useCallback(
     async (r: RunStartResponse, nextIndex: number, prevPhase: Phase | null) => {
-      const expected = phaseForQuestion(nextIndex, r.total ?? 999);
+      const expected = phaseForQuestion(nextIndex, r.total ?? 999, r.edition);
       if (!prevPhase || expected.index !== prevPhase.index) {
         setPhase(expected);
         setStage('transition');
         sfx('door');
-        setAmbience(expected.index);
+        setAmbience(expected);
         if (prevPhase) speak('phase_enter');
         await new Promise((res) => setTimeout(res, getProfile().settings.reducedMotion ? 600 : 1900));
       }
@@ -321,7 +321,7 @@ export function Game({ mode, packId, date, title, onExit, onFinished }: GameProp
 
   return (
     <div className={`game ${danger ? 'is-danger' : ''} ${shadow ? 'has-shadow' : ''} vhs-${profile.settings.vhs}`}>
-      <Room phase={phase.index} danger={danger} flash={flash} intensity={intensity} onSecret={onSecret} />
+      <Room phase={phase.scene} set={phase.set} danger={danger} flash={flash} intensity={intensity} onSecret={onSecret} />
       <div className="shadow-pass" aria-hidden="true" />
 
       <header className="hud">
@@ -359,7 +359,7 @@ export function Game({ mode, packId, date, title, onExit, onFinished }: GameProp
                 key={i}
                 className={`${i === idx && stage !== 'verdict' ? 'current' : ''} ${h ? (h.valid ? 'done' : 'fail') : ''}`}
                 style={h && h.valid ? { ['--c' as string]: RARITY_BY_ID[h.rarity as keyof typeof RARITY_BY_ID].color } : undefined}
-                title={PHASES[i]?.name}
+                title={PHASES_BY_EDITION[run?.edition ?? 'terror'][i]?.name}
               />
             );
           })}

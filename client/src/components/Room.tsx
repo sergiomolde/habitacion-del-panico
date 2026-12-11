@@ -1,4 +1,7 @@
 import { memo, type ReactNode } from 'react';
+import { PHASES_BY_EDITION, type SceneSet } from '@hdp/shared';
+import { CLASICA_SCENES, DIBUJOS_SCENES } from './scenes';
+import { useProfile } from '../lib/profile';
 
 // ─────────────────────────────────────────────────────────────
 // LA HABITACIÓN · siete estancias ilustradas en SVG, cada vez más
@@ -551,10 +554,16 @@ function ScenePanic({ onSecret }: SceneProps) {
   );
 }
 
-const SCENES = [SceneRoom, SceneHotel, SceneBasement, SceneInterrogation, SceneHaunted, SceneNightmare, ScenePanic];
+const SCENES: Record<SceneSet, Array<(p: SceneProps) => ReactNode>> = {
+  terror: [SceneRoom, SceneHotel, SceneBasement, SceneInterrogation, SceneHaunted, SceneNightmare, ScenePanic],
+  clasica: CLASICA_SCENES,
+  dibujos: DIBUJOS_SCENES,
+};
 
 export interface RoomProps {
-  phase: number; // 1..7
+  phase: number; // 1..7: estancia dentro del juego de escenarios
+  /** Juego de escenarios. Sin él, el de la primera estancia de la versión elegida. */
+  set?: SceneSet;
   danger?: boolean;
   flash?: 'good' | 'bad' | 'great' | null;
   intensity?: number; // 0..1 extra (noche sin fin)
@@ -562,12 +571,14 @@ export interface RoomProps {
   onSecret?: (id: string) => void;
 }
 
-export const Room = memo(function Room({ phase, danger, flash, intensity = 0, dim, onSecret }: RoomProps) {
+export const Room = memo(function Room({ phase, set, danger, flash, intensity = 0, dim, onSecret }: RoomProps) {
+  const edition = useProfile().settings.edition;
+  const s = set ?? PHASES_BY_EDITION[edition][0]!.set;
   const p = Math.max(1, Math.min(7, phase));
-  const Scene = SCENES[p - 1]!;
+  const Scene = SCENES[s][p - 1]!;
   return (
     <div
-      className={`room phase-${p} ${danger ? 'is-danger' : ''} ${dim ? 'is-dim' : ''} ${flash ? `flash-${flash}` : ''}`}
+      className={`room set-${s} phase-${p} ${danger ? 'is-danger' : ''} ${dim ? 'is-dim' : ''} ${flash ? `flash-${flash}` : ''}`}
       style={{ ['--intensity' as string]: String(intensity) }}
       aria-hidden={onSecret ? undefined : true}
     >

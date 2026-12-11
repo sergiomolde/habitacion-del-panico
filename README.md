@@ -90,8 +90,17 @@ estadísticas de uso, coste y latencia del jurado.
 Especializaciones y al crear una sala): **Terror** (la original), **Clásica** (cultura general), **Dibujos animados**
 (Disney, Pixar, DreamWorks, Illumination, Sony Pictures Animation y series) y **Global**, que mezcla preguntas de las
 otras tres (como mucho 3 de una misma versión por desafío). Cada una tiene su propio desafío diario, Noche sin fin,
-clasificaciones y archivo; un pack o una sala usan la versión de su pack. Cada versión tiene su paleta y fondo, y el
-jurado ajusta el tono de sus explicaciones. Las preguntas de dibujos solo citan obras por su título: no se usan
+clasificaciones y archivo; un pack o una sala usan la versión de su pack. Cada versión tiene su paleta, su tono del jurado y
+**sus propios 7 niveles**, cada uno con su escenario SVG animado y su sonido:
+- Clásica: el plató, la biblioteca, el laboratorio, el estadio, el museo, el observatorio y la gran final
+  (público, campanas de concurso, zumbador, redobles y aplausos).
+- Dibujos animados: el cuarto de juegos, el bosque encantado, el fondo del mar, el castillo, rumbo a las
+  estrellas, la guarida del villano y el estudio de animación (xilófono, muelles, pito de émbolo, «bonk»).
+- Global: un recorrido por escenarios de las tres versiones; el audio sigue al escenario que se ve.
+
+Efectos, ambiente, música opcional y aviso de poco tiempo (latido en terror, reloj en las demás) cambian con
+la versión, todo sintetizado con Web Audio en `client/src/lib/audio.ts`. Los escenarios nuevos están en
+`client/src/components/scenes.tsx`. Las preguntas de dibujos solo citan obras por su título: no se usan
 imágenes, personajes dibujados ni logotipos de los estudios.
 
 Camerino de aspectos: cada personaje tiene su aspecto clásico y dos alternativos (15 en total, ilustraciones SVG
@@ -236,7 +245,7 @@ resolverían y la arquitectura está preparada para ello.
 
 ## Verificado
 
-- `npm test`: 40 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
+- `npm test`: 41 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
   expresiones renderizados como en la tarjeta para compartir, migración del perfil guardado) en **Node 22.23 y Node 20.20**: carga completa de la semilla (400 preguntas, 27 packs; desafío propio por versión y mezcla de la global; las que falten se añaden al arrancar),
   limitador compartido, filtro previo, juez local, mezcla de rareza, selección diaria en 200 semillas, partidas
   completas, duplicados concurrentes, reloj, tiempo agotado, aislamiento entre jugadores, y una sala multijugador

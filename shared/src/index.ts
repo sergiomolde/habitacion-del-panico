@@ -123,27 +123,71 @@ export function rankFor(score: number): Rank {
 }
 
 // ── Fases / estancias ────────────────────────────────────────
+/** Juego de escenarios: cada versión tiene los suyos; la global los mezcla. */
+export type SceneSet = 'terror' | 'clasica' | 'dibujos';
+
 export interface Phase {
-  index: number; // 1..7
+  index: number; // 1..7: nivel dentro de la partida
   id: string;
   name: string;
   subtitle: string;
+  /** Escenario que se dibuja y suena: juego de escenarios y estancia (1..7) dentro de él. */
+  set: SceneSet;
+  scene: number;
 }
 
-export const PHASES: Phase[] = [
-  { index: 1, id: 'habitacion', name: 'La habitación', subtitle: 'Todo parece normal. Demasiado normal.' },
-  { index: 2, id: 'hotel', name: 'El hotel', subtitle: 'Planta tercera. Nadie ha pedido servicio de habitaciones.' },
-  { index: 3, id: 'sotano', name: 'El sótano', subtitle: 'La bombilla solo aguanta un rato más.' },
-  { index: 4, id: 'interrogatorio', name: 'La sala de interrogatorios', subtitle: 'Alguien te observa tras el espejo.' },
-  { index: 5, id: 'casa', name: 'La casa maldita', subtitle: 'La mecedora se mueve sola.' },
-  { index: 6, id: 'pesadilla', name: 'La pesadilla', subtitle: 'No te duermas. Sobre todo, no te duermas.' },
-  { index: 7, id: 'panico', name: 'La habitación del pánico', subtitle: 'El corazón de todo. La puerta se ha cerrado.' },
-];
+type PhaseText = Pick<Phase, 'id' | 'name' | 'subtitle'>;
+const level = (set: SceneSet, list: PhaseText[]): Phase[] => list.map((p, i) => ({ ...p, index: i + 1, set, scene: i + 1 }));
 
-export function phaseForQuestion(index0: number, total = QUESTIONS_PER_RUN): Phase {
-  if (total === QUESTIONS_PER_RUN) return PHASES[Math.min(6, index0)]!;
-  // Noche sin fin: tres preguntas por estancia, luego se queda en el pánico
-  return PHASES[Math.min(6, Math.floor(index0 / 3))]!;
+const TERROR_PHASES = level('terror', [
+  { id: 'habitacion', name: 'La habitación', subtitle: 'Todo parece normal. Demasiado normal.' },
+  { id: 'hotel', name: 'El hotel', subtitle: 'Planta tercera. Nadie ha pedido servicio de habitaciones.' },
+  { id: 'sotano', name: 'El sótano', subtitle: 'La bombilla solo aguanta un rato más.' },
+  { id: 'interrogatorio', name: 'La sala de interrogatorios', subtitle: 'Alguien te observa tras el espejo.' },
+  { id: 'casa', name: 'La casa maldita', subtitle: 'La mecedora se mueve sola.' },
+  { id: 'pesadilla', name: 'La pesadilla', subtitle: 'No te duermas. Sobre todo, no te duermas.' },
+  { id: 'panico', name: 'La habitación del pánico', subtitle: 'El corazón de todo. La puerta se ha cerrado.' },
+]);
+
+const CLASICA_PHASES = level('clasica', [
+  { id: 'plato', name: 'El plató', subtitle: 'Luces, cámara y primera pregunta.' },
+  { id: 'biblioteca', name: 'La biblioteca', subtitle: 'Silencio: aquí se piensa.' },
+  { id: 'laboratorio', name: 'El laboratorio', subtitle: 'Algo burbujea en el matraz.' },
+  { id: 'estadio', name: 'El estadio', subtitle: 'La grada contiene la respiración.' },
+  { id: 'museo', name: 'El museo', subtitle: 'Siglos de historia te miran desde las vitrinas.' },
+  { id: 'observatorio', name: 'El observatorio', subtitle: 'Mapas antiguos y un telescopio apuntando al cielo.' },
+  { id: 'final', name: 'La gran final', subtitle: 'Todos los focos encima. Esto es por el bote.' },
+]);
+
+const DIBUJOS_PHASES = level('dibujos', [
+  { id: 'cuarto', name: 'El cuarto de juegos', subtitle: 'Cuando nadie mira, los juguetes cuchichean.' },
+  { id: 'bosque', name: 'El bosque encantado', subtitle: 'Las setas brillan y los árboles tienen ojos (simpáticos).' },
+  { id: 'mar', name: 'El fondo del mar', subtitle: 'Burbujas, peces curiosos y un tesoro medio enterrado.' },
+  { id: 'castillo', name: 'El castillo', subtitle: 'En la torre más alta duerme un dragón. No lo despiertes.' },
+  { id: 'espacio', name: 'Rumbo a las estrellas', subtitle: 'Cinco, cuatro, tres, dos, uno… ¡despegue!' },
+  { id: 'guarida', name: 'La guarida del villano', subtitle: 'Palancas, botones rojos y un sillón que gira solo.' },
+  { id: 'estudio', name: 'El estudio de animación', subtitle: 'Aquí nacen los dibujos. Falta el último fotograma: el tuyo.' },
+]);
+
+/** Global: un recorrido por los escenarios de las tres versiones. */
+const GLOBAL_PHASES: Phase[] = [
+  CLASICA_PHASES[0]!, DIBUJOS_PHASES[1]!, TERROR_PHASES[1]!, CLASICA_PHASES[2]!, DIBUJOS_PHASES[5]!, TERROR_PHASES[5]!, TERROR_PHASES[6]!,
+].map((p, i) => ({ ...p, index: i + 1 }));
+
+export const PHASES_BY_EDITION: Record<EditionId, Phase[]> = {
+  terror: TERROR_PHASES,
+  clasica: CLASICA_PHASES,
+  dibujos: DIBUJOS_PHASES,
+  global: GLOBAL_PHASES,
+};
+/** Las de terror (compatibilidad). */
+export const PHASES = TERROR_PHASES;
+
+export function phaseForQuestion(index0: number, total = QUESTIONS_PER_RUN, edition: EditionId = 'terror'): Phase {
+  const phases = PHASES_BY_EDITION[edition];
+  if (total === QUESTIONS_PER_RUN) return phases[Math.min(6, index0)]!;
+  // Noche sin fin: tres preguntas por estancia, luego se queda en la última
+  return phases[Math.min(6, Math.floor(index0 / 3))]!;
 }
 
 // ── Personajes ───────────────────────────────────────────────

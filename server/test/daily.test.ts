@@ -46,3 +46,20 @@ describe('versiones del juego', () => {
     }
   });
 });
+
+describe('niveles por versión', () => {
+  it('cada versión recorre sus 7 escenarios y la global mezcla las tres', async () => {
+    const { phaseForQuestion } = await import('@hdp/shared');
+    for (const ed of ['terror', 'clasica', 'dibujos'] as const) {
+      const ps = Array.from({ length: 7 }, (_, i) => phaseForQuestion(i, 7, ed));
+      expect(ps.map((p) => p.index)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+      expect(ps.every((p) => p.set === ed && p.scene === p.index)).toBe(true);
+    }
+    const g = Array.from({ length: 7 }, (_, i) => phaseForQuestion(i, 7, 'global'));
+    expect(g.map((p) => p.index)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(new Set(g.map((p) => p.set)).size).toBe(3);
+    // Noche sin fin: tres preguntas por estancia y luego se queda en la última
+    expect(phaseForQuestion(6, 999, 'dibujos').id).toBe('mar');
+    expect(phaseForQuestion(40, 999, 'clasica').id).toBe('final');
+  });
+});
