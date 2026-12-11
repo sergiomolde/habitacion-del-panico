@@ -228,13 +228,13 @@ resolverían y la arquitectura está preparada para ello.
 
 ## Verificado
 
-- `npm test`: 33 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
+- `npm test`: 35 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
   expresiones renderizados como en la tarjeta para compartir, migración del perfil guardado) en **Node 22.23 y Node 20.20**: carga completa de la semilla (136 preguntas, 11 packs),
   limitador compartido, filtro previo, juez local, mezcla de rareza, selección diaria en 200 semillas, partidas
   completas, duplicados concurrentes, reloj, tiempo agotado, aislamiento entre jugadores, y una sala multijugador
   completa por HTTP (7 rondas, tiempo agotado, podio, puntos = suma de veredictos del servidor, revancha, intrusos).
 - `npm run typecheck` y `npm run build` en Node 20 y 22.
-- `npm run test:e2e`: 28 pruebas en Chromium de escritorio y móvil: las 9 pantallas sin errores de axe en modo
+- `npm run test:e2e`: 29 pruebas en Chromium de escritorio y móvil: las 9 pantallas sin errores de axe en modo
   normal y de alto contraste, navegación por teclado, una diaria completa solo con teclado hasta la tarjeta PNG,
   una sala multijugador de dos con aspectos sincronizados, y texto al 150 % sin desbordes.
 - El esquema que crean las migraciones coincide columna a columna e índice a índice con el de producción.

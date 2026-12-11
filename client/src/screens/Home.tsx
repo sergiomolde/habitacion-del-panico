@@ -108,9 +108,18 @@ export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
   }, [countdown]);
 
   const fav = profile.favorite;
-  const pokeCharacter = (c: CharacterId) => {
-    setLine(say(c, 'idle', { name: profile.name || 'tú' }));
+  /** Un clic en el reparto elige a ese personaje como el tuyo (lo mismo que en Ajustes). */
+  const chooseCharacter = (c: CharacterId) => {
     sfx('click');
+    if (c === fav) {
+      setLine(say(c, 'idle', { name: profile.name || 'tú' }));
+      return;
+    }
+    updateProfile((d) => {
+      d.favorite = c;
+    });
+    void api.updateMe(profile.name || 'Anónimo', c).catch(() => undefined);
+    setLine(say(c, 'first_visit', { name: profile.name || 'desconocido' }));
   };
 
   const dailyLabel = !daily
@@ -135,14 +144,16 @@ export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
 
         <Logo />
 
-        <div className="cast" role="group" aria-label="Protagonistas">
+        <div className="cast" role="group" aria-label="Elige tu personaje">
           {(['roberto', 'natalia', 'sergio', 'nybu', 'eric'] as CharacterId[]).map((c) => (
             <button
               key={c}
               className={`cast-member ${c === fav ? 'fav' : ''}`}
               data-speaker={c}
-              onClick={() => pokeCharacter(c)}
+              onClick={() => chooseCharacter(c)}
+              aria-pressed={c === fav}
               aria-label={`${CHARACTERS[c].name}${c === fav ? ', tu personaje' : ''}: ${CHARACTERS[c].role}`}
+              title={c === fav ? undefined : `Jugar con ${CHARACTERS[c].name}`}
               style={{ ['--accent' as string]: CHARACTERS[c].accent }}
             >
               <Character id={c} expression={line?.character === c ? line.expression : 'normal'} size={c === 'sergio' ? 150 : 128} />
@@ -151,6 +162,7 @@ export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
             </button>
           ))}
         </div>
+        <p className="cast-hint">Pulsa a otro protagonista para jugar con él</p>
         <div className="home-speech">
           <Speech line={line} compact />
         </div>

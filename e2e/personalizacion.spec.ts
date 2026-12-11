@@ -33,3 +33,17 @@ test('texto al 150 % sin desplazamiento horizontal @movil', async ({ page }) => 
     expect(overflow, route).toBe(false);
   }
 });
+
+test('se elige personaje con un clic desde la portada y se usa al jugar', async ({ page }) => {
+  await enter(page, '/', { favorite: 'sergio' });
+  const cast = page.getByRole('group', { name: 'Elige tu personaje' });
+  await expect(cast.getByRole('button', { name: /^SERGIO, tu personaje/ })).toHaveAttribute('aria-pressed', 'true');
+  await cast.getByRole('button', { name: /^NATALIA/ }).click();
+  await expect(cast.getByRole('button', { name: /^NATALIA, tu personaje/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(cast.getByRole('button', { name: /^SERGIO:/ })).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await expect(cast.getByRole('button', { name: /^NATALIA, tu personaje/ })).toBeVisible();
+  // Ajustes refleja el mismo personaje
+  await page.goto('/#/settings');
+  await expect(page.locator('.pick-char[aria-pressed="true"]')).toContainText('NATALIA');
+});

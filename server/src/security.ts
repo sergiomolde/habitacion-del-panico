@@ -83,7 +83,9 @@ export function clientIp(req: Request): string {
 
 export function rateLimit(name: string, perMinute: number, burst?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const who = (req as AuthedRequest).playerId ?? hashIp(clientIp(req));
+    // Por jugador si trae un token válido (comprobar la firma no toca la base de datos); si no, por IP.
+    // Así un grupo que juega en la misma red (misma IP) no agota un cupo compartido.
+    const who = (req as AuthedRequest).playerId ?? verifyPlayerToken(req.header('x-player-token')) ?? hashIp(clientIp(req));
     if (!(await allow(`${name}:${who}`, perMinute, burst))) {
       res.status(429).json({ error: 'Demasiadas peticiones. Respira hondo: algo te observa.' });
       return;

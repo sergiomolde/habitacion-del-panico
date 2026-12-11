@@ -365,8 +365,9 @@ export async function runSummary(runId: string, playerId: string): Promise<RunSu
   let totalPlayers: number | undefined;
   if (run.mode === 'daily' && run.ranked && run.finished) {
     const r = (await db.one<{ better: number; total: number }>(
-      `SELECT COUNT(*) FILTER (WHERE score > ?) AS better, COUNT(*) AS total
-       FROM runs WHERE mode = 'daily' AND ranked = 1 AND finished = 1 AND date = ?`,
+      `SELECT COUNT(*) FILTER (WHERE r.score > ?) AS better, COUNT(*) AS total
+       FROM runs r JOIN players p ON p.id = r.player_id
+       WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.date = ? AND p.banned = 0`,
       run.score,
       run.date,
     ))!;

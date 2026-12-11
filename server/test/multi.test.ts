@@ -99,4 +99,14 @@ describe('multijugador por sondeo', () => {
     expect((await call(x, 'GET', `/multi/rooms/${code}`)).status).toBe(403);
     expect((await call(x, 'GET', '/multi/rooms/ZZZZZ')).status).toBe(404);
   });
+
+  // Va el último: agota el cupo de un jugador.
+  it('el límite global es por jugador: un grupo en la misma red (misma IP) no comparte cupo', async () => {
+    const a = await newPlayer('Uno');
+    const b = await newPlayer('Dos');
+    let blocked = false;
+    for (let i = 0; i < 160 && !blocked; i++) blocked = (await call(a, 'GET', '/config')).status === 429;
+    expect(blocked).toBe(true);
+    expect((await call(b, 'GET', '/config')).status).toBe(200);
+  });
 });

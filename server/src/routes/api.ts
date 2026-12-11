@@ -192,7 +192,8 @@ api.get('/leaderboard/daily', requirePlayer, async (req: AuthedRequest, res) => 
     date,
   );
   const total = (await db.one<{ n: number; avg: number }>(
-    "SELECT COUNT(*) AS n, COALESCE(AVG(score), 0) AS avg FROM runs WHERE mode = 'daily' AND ranked = 1 AND finished = 1 AND date = ?",
+    `SELECT COUNT(*) AS n, COALESCE(AVG(r.score), 0) AS avg FROM runs r JOIN players p ON p.id = r.player_id
+     WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.date = ? AND p.banned = 0`,
     date,
   ))!;
   res.json({ date, challengeNumber: challengeNumberFor(date), entries: board(rows, req.playerId), players: total.n, average: Math.round(total.avg) });
@@ -216,8 +217,8 @@ api.get('/archive', requirePlayer, async (req: AuthedRequest, res) => {
   const dates = await archiveDates(60);
   const oldest = dates.at(-1) ?? todayKey();
   const stats = await db.all<{ date: string; n: number; best: number; avg: number }>(
-    `SELECT date, COUNT(*) AS n, MAX(score) AS best, AVG(score) AS avg FROM runs
-     WHERE mode = 'daily' AND ranked = 1 AND finished = 1 AND date >= ? GROUP BY date`,
+    `SELECT r.date, COUNT(*) AS n, MAX(r.score) AS best, AVG(r.score) AS avg FROM runs r JOIN players p ON p.id = r.player_id
+     WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.date >= ? AND p.banned = 0 GROUP BY r.date`,
     oldest,
   );
   const mine = await db.all<{ date: string; mode: string; score: number }>(

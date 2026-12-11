@@ -388,6 +388,7 @@ textarea { resize: vertical; font-family: var(--f-ui); }
 .cast:has(.fav) .cast-member:not(.fav):hover .character { filter: none; }
 .cast-tag { font-family: var(--f-type); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper); background: color-mix(in srgb, var(--accent) 55%, #000); border-radius: 3px; padding: 0.05rem 0.4rem; position: absolute; top: calc(100% + 0.25rem); left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .cast:has(.fav) { margin-bottom: 1.3rem; }
+.cast-hint { margin: -0.4rem 0 0; font-size: 0.8rem; color: var(--gray-2); letter-spacing: 0.04em; }
 /* En los extremos la etiqueta se ancla hacia dentro para no salirse de la pantalla. */
 .cast-member.fav:first-child .cast-tag { left: 0; transform: none; }
 .cast-member.fav:last-child .cast-tag { left: auto; right: 0; transform: none; }

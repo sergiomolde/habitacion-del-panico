@@ -89,4 +89,24 @@ describe('partidas con autoridad del servidor', () => {
     const run = await startRun(p, 'endless', 'sergio', {});
     await expect(serveNext(run.runId, intruder)).rejects.toThrow();
   });
+
+  it('los vetados no cuentan en el puesto ni en el total de la diaria', async () => {
+    const date = '2000-01-01'; // fecha propia: no la comparte ninguna otra prueba
+    const honest = await newPlayer();
+    const cheater = await newPlayer();
+    await db.run('UPDATE players SET banned = 1 WHERE id = ?', cheater);
+    const ids: Record<string, string> = {};
+    for (const [p, score] of [[honest, 100], [cheater, 700]] as const) {
+      ids[p] = randomUUID();
+      await db.run(
+        `INSERT INTO runs (id, player_id, mode, date, character, question_ids, score, finished, ranked, created_at, finished_at)
+         VALUES (?, ?, 'daily', ?, 'sergio', '[]', ?, 1, 1, ?, ?)`,
+        ids[p], p, date, score, Date.now(), Date.now(),
+      );
+    }
+    const s = await runSummary(ids[honest]!, honest);
+    expect(s.position).toBe(1);
+    expect(s.totalPlayers).toBe(1);
+  });
 });
+
