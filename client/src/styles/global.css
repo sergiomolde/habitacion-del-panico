@@ -373,8 +373,24 @@ textarea { resize: vertical; font-family: var(--f-ui); }
 .cast { display: flex; align-items: flex-end; justify-content: center; gap: clamp(0px, 1.2vw, 18px); margin-top: 0.4rem; max-width: 100%; }
 .cast-member { background: none; border: none; display: flex; flex-direction: column; align-items: center; padding: 0; transition: transform 0.25s; }
 .cast-member span { font-family: var(--f-vhs); letter-spacing: 0.14em; font-size: 1.05rem; color: var(--gray-2); margin-top: -4px; }
+.cast-member.fav { position: relative; isolation: isolate; }
 .cast-member.fav span { color: var(--paper); }
-.cast-member.fav span::before { content: '▸ '; color: var(--accent); }
+.cast-member.fav span::before { content: '▸ ' / ''; color: var(--accent); }
+/* Tu personaje, bajo un foco: halo de su color detrás y luz en el suelo; el resto, en penumbra. */
+.cast-member.fav::before {
+  content: ''; position: absolute; z-index: -1; inset: -6% -18% 4%;
+  background:
+    radial-gradient(ellipse 50% 9% at 50% 88%, color-mix(in srgb, var(--accent) 70%, #fff) , transparent),
+    radial-gradient(ellipse 50% 55% at 50% 52%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 72%);
+  filter: blur(3px);
+}
+.cast:has(.fav) .cast-member:not(.fav) .character { filter: brightness(0.62) saturate(0.7); transition: filter 0.25s; }
+.cast:has(.fav) .cast-member:not(.fav):hover .character { filter: none; }
+.cast-tag { font-family: var(--f-type); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper); background: color-mix(in srgb, var(--accent) 55%, #000); border-radius: 3px; padding: 0.05rem 0.4rem; position: absolute; top: calc(100% + 0.25rem); left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.cast:has(.fav) { margin-bottom: 1.3rem; }
+/* En los extremos la etiqueta se ancla hacia dentro para no salirse de la pantalla. */
+.cast-member.fav:first-child .cast-tag { left: 0; transform: none; }
+.cast-member.fav:last-child .cast-tag { left: auto; right: 0; transform: none; }
 .cast-member:hover { transform: translateY(-6px); }
 .cast-member .character { max-width: 18vw; height: auto; }
 .home-speech { min-height: 3.6rem; width: 100%; }
@@ -404,10 +420,25 @@ textarea { resize: vertical; font-family: var(--f-ui); }
 .pick { border: none; padding: 0; margin: 0; width: 100%; }
 .pick legend { font-family: var(--f-vhs); font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 auto 0.3rem; }
 .pick-row { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-.pick-char { display: flex; flex-direction: column; align-items: center; background: rgba(0, 0, 0, 0.05); border: 2px solid transparent; border-radius: 6px; padding: 0.4rem 0.5rem 0.5rem; color: var(--paper-ink); min-width: 92px; transition: border-color 0.2s, background 0.2s; }
+.pick-char { display: flex; flex-direction: column; align-items: center; background: rgba(0, 0, 0, 0.05); border: 2px solid transparent; border-radius: 6px; padding: 0.4rem 0.5rem 0.5rem; color: var(--paper-ink); min-width: 92px; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.2s; }
 .pick-char strong { font-family: var(--f-vhs); letter-spacing: 0.1em; font-weight: 400; font-size: 1.05rem; }
 .pick-char small { font-size: 0.72rem; opacity: 0.7; max-width: 11ch; line-height: 1.15; }
-.pick-char.on { border-color: var(--accent); background: rgba(0, 0, 0, 0.12); }
+.pick-char { position: relative; }
+.pick-char.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: 0 0 0 2px var(--accent), 0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent);
+  transform: translateY(-3px);
+}
+/* Elegido = marca y foco; el resto queda en penumbra (solo el dibujo: el texto mantiene su contraste). */
+.pick-char.on::after {
+  content: '✓' / '';
+  position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.85rem; font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 65%, #000); color: #fff; box-shadow: 0 0 0 2px var(--paper);
+}
+.pick-row:has(.on) .pick-char:not(.on) .character { filter: grayscale(0.75) brightness(0.85); opacity: 0.7; transition: filter 0.2s, opacity 0.2s; }
+.pick-row:has(.on) .pick-char:not(.on):hover .character { filter: none; opacity: 1; }
 .pick-row.small .pick-char { min-width: 72px; }
 .onboarding-card .speech { color: var(--paper); }
 

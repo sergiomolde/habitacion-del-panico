@@ -142,11 +142,12 @@ export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
               className={`cast-member ${c === fav ? 'fav' : ''}`}
               data-speaker={c}
               onClick={() => pokeCharacter(c)}
-              aria-label={`${CHARACTERS[c].name}: ${CHARACTERS[c].role}`}
+              aria-label={`${CHARACTERS[c].name}${c === fav ? ', tu personaje' : ''}: ${CHARACTERS[c].role}`}
               style={{ ['--accent' as string]: CHARACTERS[c].accent }}
             >
               <Character id={c} expression={line?.character === c ? line.expression : 'normal'} size={c === 'sergio' ? 150 : 128} />
               <span>{CHARACTERS[c].name}</span>
+              {c === fav && <> <small className="cast-tag" aria-hidden="true">Tu personaje</small></>}
             </button>
           ))}
         </div>
