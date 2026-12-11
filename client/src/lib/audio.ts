@@ -21,8 +21,15 @@ let musicTimer: number | null = null;
 let currentPhase = 0;
 /** Escenario que suena ahora (en partida); fuera de ella, el de la versión elegida. */
 let currentSet: SceneSet | null = null;
+/** Versión de la sala multijugador en la que se está (fuera de la partida). */
+let roomSet: SceneSet | null = null;
 
-const soundSet = (): SceneSet => currentSet ?? PHASES_BY_EDITION[getProfile().settings.edition][0]!.set;
+const soundSet = (): SceneSet => currentSet ?? roomSet ?? PHASES_BY_EDITION[getProfile().settings.edition][0]!.set;
+
+/** En una sala multijugador los efectos siguen su versión, no la del perfil (null al salir). */
+export function setSoundSet(set: SceneSet | null) {
+  roomSet = set;
+}
 
 function ac(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -498,7 +505,8 @@ export function setAmbience(level: Phase) {
   lfoGain.gain.value = def.air.freq * 0.45;
   lfo.connect(lfoGain).connect(f.frequency);
   const ng = c.createGain();
-  ng.gain.value = def.air.vol;
+  // En clásica y dibujos el «aire» es solo un fondo: alto, suena a estática
+  ng.gain.value = level.set === 'terror' ? def.air.vol : def.air.vol * 0.2;
   n.connect(f).connect(ng).connect(gain);
   n.start();
   lfo.start();
@@ -543,6 +551,7 @@ function stopSound() {
   ambience?.stop();
   ambience = null;
   stopMusic();
+  setThinking(false);
 }
 
 /** Fin de la partida: se calla el ambiente y los efectos vuelven a la versión elegida. */
@@ -598,6 +607,42 @@ function startMusic() {
 function stopMusic() {
   if (musicTimer) clearInterval(musicTimer);
   musicTimer = null;
+}
+
+// Música de espera mientras se escribe la respuesta (clásica y dibujos;
+// el terror se queda con su silencio). Va por el canal de ambiente y no
+// suena si ya está activada la música general de la versión.
+let thinkTimer: number | null = null;
+export function setThinking(on: boolean) {
+  if (thinkTimer) clearInterval(thinkTimer);
+  thinkTimer = null;
+  const s = getProfile().settings;
+  const set = soundSet();
+  if (!on || set === 'terror' || !s.sound || s.music) return;
+  const A: Bus = 'ambience';
+  let beat = 0;
+  const play = () => {
+    if (set === 'clasica') {
+      // Concurso: bajo pizzicato que camina, tic-tac de reloj y campanita
+      const prog = [130.8, 110, 87.3, 98]; // Do · La m · Fa · Sol
+      const root = prog[Math.floor(beat / 8) % 4]!;
+      const walk = [1, 1.5, 2, 1.5][beat % 4]!;
+      if (beat % 2 === 0) tone(root * walk, 0.22, 'triangle', 0.06, 0, undefined, A);
+      noiseBurst(0.025, beat % 2 ? 0.02 : 0.035, beat % 2 ? 5200 : 3800, 0, 6, 'bandpass', undefined, A);
+      if (beat % 8 === 6) tone(root * 4 * (beat % 16 === 6 ? 1.26 : 1.5), 0.7, 'sine', 0.03, 0, undefined, A);
+    } else {
+      // Dibujos: marcha de puntillas, bajo «oom-pah» y xilófono pícaro
+      const roots = [174.6, 130.8, 146.8, 130.8];
+      const root = roots[Math.floor(beat / 8) % 4]!;
+      if (beat % 2 === 0) tone(beat % 4 ? root * 1.5 : root, 0.12, 'square', 0.025, 0, undefined, A);
+      const tiptoe = [0, null, 2, null, 4, 7, null, 4][beat % 8];
+      if (tiptoe !== null && tiptoe !== undefined) xylo(349.2 * 2 * Math.pow(2, tiptoe / 12), 0.035, 0, A);
+      if (beat % 16 === 15) tone(880, 0.12, 'sine', 0.02, 0, 1320, A);
+    }
+    beat++;
+  };
+  play();
+  thinkTimer = window.setInterval(play, set === 'clasica' ? 300 : 240);
 }
 
 export function unlockAudio() {

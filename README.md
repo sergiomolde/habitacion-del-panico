@@ -99,12 +99,14 @@ clasificaciones y archivo; un pack o una sala usan la versión de su pack. Cada 
 - Global: un recorrido por escenarios de las tres versiones; el audio sigue al escenario que se ve.
 
 Efectos, ambiente, música opcional y aviso de poco tiempo (latido en terror, reloj en las demás) cambian con
-la versión, todo sintetizado con Web Audio en `client/src/lib/audio.ts`. Los escenarios nuevos están en
+la versión, todo sintetizado con Web Audio en `client/src/lib/audio.ts`. Mientras se escribe la respuesta, clásica y
+dibujos tienen su música de espera; en multijugador los efectos siguen la versión de la sala. Los escenarios nuevos están en
 `client/src/components/scenes.tsx`. Las preguntas de dibujos solo citan obras por su título: no se usan
 imágenes, personajes dibujados ni logotipos de los estudios.
 
-Camerino de aspectos: cada personaje tiene su aspecto clásico y dos alternativos (15 en total, ilustraciones SVG
-originales en `client/src/components/skins.tsx`). El aspecto equipado se ve en todas las partidas y se sincroniza en
+Camerino de aspectos: cada personaje tiene su aspecto clásico, dos alternativos y una colección con un aspecto por
+versión (Terror, Clásica, Dibujos y Global): 35 en total, ilustraciones SVG originales en
+`client/src/components/skins.tsx`. El aspecto equipado se ve en todas las partidas y se sincroniza en
 las salas multijugador (el servidor lo valida contra el catálogo de `shared`).
 
 Además: rangos de 0 a 700 con emblema propio, 27 logros (4 secretos), estadísticas e historial locales, tarjeta para
@@ -245,7 +247,7 @@ resolverían y la arquitectura está preparada para ello.
 
 ## Verificado
 
-- `npm test`: 41 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
+- `npm test`: 41 tests del servidor (incluidas las migraciones) y 40 del cliente (los 35 aspectos con las 7
   expresiones renderizados como en la tarjeta para compartir, migración del perfil guardado) en **Node 22.23 y Node 20.20**: carga completa de la semilla (400 preguntas, 27 packs; desafío propio por versión y mezcla de la global; las que falten se añaden al arrancar),
   limitador compartido, filtro previo, juez local, mezcla de rareza, selección diaria en 200 semillas, partidas
   completas, duplicados concurrentes, reloj, tiempo agotado, aislamiento entre jugadores, y una sala multijugador

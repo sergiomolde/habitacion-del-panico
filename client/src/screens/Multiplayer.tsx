@@ -25,7 +25,7 @@ import { api, ApiError } from '../lib/api';
 import { CHARACTERS, eventForPoints, say, type Line } from '../lib/dialogue';
 import { recordMultiplayer } from '../lib/achievements';
 import { getProfile, updateProfile, useProfile } from '../lib/profile';
-import { setAmbience, setDanger, sfx, stopAmbience } from '../lib/audio';
+import { setAmbience, setDanger, setSoundSet, setThinking, sfx, stopAmbience } from '../lib/audio';
 
 type Go = (path: string) => void;
 const QUESTION_MS = SECONDS_PER_QUESTION * 1000;
@@ -263,6 +263,17 @@ export function Multiplayer({ go, code: initialCode }: { go: Go; code?: string }
   }, [focusKey]);
   const danger = inQuestion && !submitted && remaining <= 7000;
   useEffect(() => setDanger(danger), [danger]);
+  const thinking = inQuestion && !submitted;
+  useEffect(() => {
+    setThinking(thinking);
+    return () => setThinking(false);
+  }, [thinking]);
+  // Los efectos suenan con la versión de la sala, no con la del perfil
+  const roomSet = room ? PHASES_BY_EDITION[room.edition][0]!.set : null;
+  useEffect(() => {
+    setSoundSet(roomSet);
+    return () => setSoundSet(null);
+  }, [roomSet]);
 
   const create = (e?: FormEvent) => {
     e?.preventDefault();

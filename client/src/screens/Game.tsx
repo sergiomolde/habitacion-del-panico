@@ -20,7 +20,7 @@ import { api, ApiError } from '../lib/api';
 import { serverNow } from '../lib/clock';
 import { chorus, eventForPoints, say, type Line } from '../lib/dialogue';
 import { checkAnswer, discoverSecret, unlock } from '../lib/achievements';
-import { setAmbience, setDanger, sfx, stopAmbience } from '../lib/audio';
+import { setAmbience, setDanger, setThinking, sfx, stopAmbience } from '../lib/audio';
 import { getProfile, useProfile } from '../lib/profile';
 
 type Stage = 'starting' | 'transition' | 'question' | 'judging' | 'verdict' | 'finishing' | 'error';
@@ -316,6 +316,10 @@ export function Game({ mode, packId, date, title, onExit, onFinished }: GameProp
   const total = run?.total ?? null;
   const idx = served?.index ?? 0;
   const danger = stage === 'question' && remaining <= 7000;
+  useEffect(() => {
+    setThinking(stage === 'question');
+    return () => setThinking(false);
+  }, [stage]);
   const intensity = total === null ? Math.min(1, Math.max(0, (idx - 18) / 20)) : 0;
   const rarity = verdict ? RARITY_BY_ID[verdict.rarity] : null;
 

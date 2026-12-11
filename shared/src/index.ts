@@ -203,28 +203,50 @@ export interface SkinInfo {
   character: CharacterId;
   name: string;
   description: string;
+  /** Versión del juego a la que rinde homenaje (colección de cada modo). */
+  edition?: EditionId;
 }
 
 export const SKINS: SkinInfo[] = [
   { id: 'clasico', character: 'roberto', name: 'Clásico', description: 'Uniforme de policía, placa y emisora. El tipo duro de siempre.' },
   { id: 'gamer', character: 'roberto', name: 'Gamer', description: 'Auriculares con luces, sudadera RGB y ojeras de «una partida más».' },
   { id: 'futbolista', character: 'roberto', name: 'Futbolista terrorífico', description: 'Dorsal 13, camiseta hecha jirones y un balón que te mira.' },
+  { id: 'zombi', character: 'roberto', edition: 'terror', name: 'Agente zombi', description: 'Sigue haciendo la ronda… desde 1987. La placa aún brilla; él, no tanto.' },
+  { id: 'presentador', character: 'roberto', edition: 'clasica', name: 'Presentador de concurso', description: 'Esmoquin, pajarita y la pregunta de siempre: «¿es su respuesta definitiva?».' },
+  { id: 'superagente', character: 'roberto', edition: 'dibujos', name: 'Superagente', description: 'De día patrulla; de noche también, pero con capa. Su superpoder: saber la respuesta antes que tú.' },
+  { id: 'polar', character: 'roberto', edition: 'global', name: 'Explorador polar', description: 'Del Polo Norte al Polo Sur sin quitarse la parka. Lleva escarcha hasta en la barba.' },
 
   { id: 'clasico', character: 'natalia', name: 'Clásica', description: 'Rizos, camiseta gamer y la consola siempre en la mano.' },
   { id: 'nebelung', character: 'natalia', name: 'Gata Nebelung', description: 'Disfraz de gata Nebelung: pelaje gris azulado, larguísimo y sedoso.' },
   { id: 'vigilante', character: 'natalia', name: 'Vigilante terrorífica', description: 'Turno de noche en el edificio vacío. La linterna parpadea.' },
+  { id: 'maldita', character: 'natalia', edition: 'terror', name: 'Partida maldita', description: 'Encontró un cartucho sin nombre en un mercadillo. Ahora el juego la juega a ella.' },
+  { id: 'arqueologa', character: 'natalia', edition: 'clasica', name: 'Arqueóloga', description: 'Salacot, lupa y mapa del tesoro. Si es antiguo, lo sabe; si no lo sabe, lo excava.' },
+  { id: 'pirata', character: 'natalia', edition: 'dibujos', name: 'Capitana pirata', description: 'Capitana del galeón «Pantalla de Carga». Su loro repite las respuestas… a veces bien.' },
+  { id: 'aviadora', character: 'natalia', edition: 'global', name: 'Aviadora', description: 'Vuelta al mundo en biplano con una bufanda que nunca deja de ondear.' },
 
   { id: 'clasico', character: 'sergio', name: 'Clásico', description: 'Gafas, sudadera y código. El informático del grupo.' },
   { id: 'podenco', character: 'sergio', name: 'Perro podenco × chihuahua', description: 'Disfraz de cruce de podenco y chihuahua: orejas enormes, temblor incluido.' },
   { id: 'gnomo', character: 'sergio', name: 'Gnomo terrorífico', description: 'Gorro rojo, barba manchada y un hacha diminuta. No le des la espalda.' },
+  { id: 'vampiro', character: 'sergio', edition: 'terror', name: 'Vampiro del wifi', description: 'Solo sale de noche y se alimenta de tu ancho de banda. Cuatro rayitas le devuelven la vida.' },
+  { id: 'filosofo', character: 'sergio', edition: 'clasica', name: 'Filósofo griego', description: 'Toga, laurel y gafas. Solo sabe que no sabe nada… salvo programar.' },
+  { id: 'robot', character: 'sergio', edition: 'dibujos', name: 'Robot ayudante', description: 'Modelo SRG-0 con gafas de serie. Calcula mil respuestas por segundo y pita cuando duda.' },
+  { id: 'buzo', character: 'sergio', edition: 'global', name: 'Buzo de escafandra', description: 'Explora el fondo de todos los océanos con casco de latón… y las gafas puestas por dentro.' },
 
   { id: 'clasico', character: 'nybu', name: 'Clásica', description: 'Moño, jersey con corazón y aire inocente.' },
   { id: 'gryffindor', character: 'nybu', name: 'Disfraz de Gryffindor', description: 'Túnica de escuela de magia, bufanda escarlata y dorada, y varita.' },
   { id: 'mimo', character: 'nybu', name: 'Mimo terrorífico', description: 'Cara blanca, sonrisa cosida y un silencio que da miedo.' },
+  { id: 'muneca', character: 'nybu', edition: 'terror', name: 'Muñeca de porcelana', description: 'Cien años sentada en la estantería. Esta noche, por fin, se ha levantado.' },
+  { id: 'astronauta', character: 'nybu', edition: 'clasica', name: 'Astronauta', description: 'Escafandra de pecera, moño ingrávido y una estrella cosida en el pecho.' },
+  { id: 'hada', character: 'nybu', edition: 'dibujos', name: 'Hada del bosque', description: 'Alas de libélula, corona de flores y una varita que convierte las dudas en purpurina.' },
+  { id: 'turista', character: 'nybu', edition: 'global', name: 'Turista intrépida', description: 'Cámara al cuello, sombrero de paja y un helado en cada país que visita.' },
 
   { id: 'clasico', character: 'eric', name: 'Clásico', description: 'Gorra, canas y biberón. No preguntes por el biberón.' },
   { id: 'cocker', character: 'eric', name: 'Cocker spaniel negro', description: 'Disfraz de cocker spaniel negro con orejas largas y onduladas.' },
   { id: 'banano', character: 'eric', name: 'Banano terrorífico', description: 'Un plátano maduro… demasiado maduro. Las manchas se mueven.' },
+  { id: 'momia', character: 'eric', edition: 'terror', name: 'Momia de guardería', description: 'Tres mil años de sueño y sigue sin soltar el biberón. Ojo con la venda suelta.' },
+  { id: 'cientifico', character: 'eric', edition: 'clasica', name: 'Profesor chiflado', description: 'Bata, pelo eléctrico y su gran invento: el biberón-matraz. Burbujea. No lo pruebes.' },
+  { id: 'dragon', character: 'eric', edition: 'dibujos', name: 'Dragón bebé', description: 'Aún no escupe fuego, solo humito. Tiene horario de biberón y de siesta.' },
+  { id: 'capitan', character: 'eric', edition: 'global', name: 'Capitán de barco', description: 'Ha dado la vuelta al mundo y por fin cambió de botella: ahora lleva un mensaje dentro.' },
 ];
 
 export function skinsFor(character: CharacterId): SkinInfo[] {

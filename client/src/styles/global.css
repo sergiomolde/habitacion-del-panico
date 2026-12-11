@@ -717,6 +717,7 @@ body.reduced-motion .phase-card { display: none; }
 .skin-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.5rem; }
 .skin-card.equipped { outline: 3px solid var(--accent); outline-offset: -3px; }
 .skin-card h3 { margin: 0; }
+.skin-edition { border: 1px solid var(--accent); border-radius: 999px; padding: 0.1rem 0.6rem; opacity: 0.9; }
 .skin-card p { flex: 1; margin: 0; }
 .skin-preview { background: radial-gradient(circle at 50% 60%, rgba(0, 0, 0, 0.18), transparent 70%); border: 0; padding: 0; cursor: pointer; }
 .skin-preview svg { display: block; }
@@ -724,6 +725,20 @@ body.reduced-motion .phase-card { display: none; }
 .skin-sparks { animation: ember 0.6s ease-in-out infinite alternate; }
 .skin-spots { animation: spots 5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
 @keyframes spots { to { transform: translate(1.5px, 2.5px) scale(1.15); } }
+.is-animated .skin-fly { animation: skin-fly 1.6s linear infinite; transform-box: fill-box; transform-origin: -8px 10px; }
+.is-animated .skin-glitch { animation: skin-glitch 2.4s steps(1) infinite; }
+.is-animated .skin-loose, .is-animated .skin-scarf, .is-animated .skin-cape { animation: skin-sway 2.2s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 0 0; }
+.is-animated .skin-wings { animation: skin-flutter 0.5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.is-animated .skin-smoke, .is-animated .skin-bubbles { animation: skin-rise 2.6s ease-out infinite; }
+.is-animated .skin-snow { animation: skin-snow 4s linear infinite; }
+@keyframes skin-fly { to { rotate: 360deg; } }
+@keyframes skin-glitch { 0%, 70%, 100% { translate: 0 0; opacity: 1; } 72% { translate: 3px -1px; opacity: 0.6; } 76% { translate: -4px 1px; } 80% { translate: 0 0; opacity: 1; } }
+@keyframes skin-sway { from { rotate: -2deg; } to { rotate: 3deg; } }
+@keyframes skin-flutter { from { scale: 1 1; } to { scale: 0.92 1.02; } }
+@keyframes skin-rise { from { translate: 0 4px; opacity: 1; } to { translate: 0 -10px; opacity: 0; } }
+body.reduced-motion .is-animated [class*='skin-'] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .is-animated [class*='skin-'] { animation: none; } }
+@keyframes skin-snow { from { translate: 0 -12px; } to { translate: 0 18px; } }
 
 /* ── Accesibilidad ───────────────────────────────────────── */
 .topbar-title, .results-title, .prose-title { font-family: var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; font-weight: 400; }

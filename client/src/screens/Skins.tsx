@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CHARACTER_IDS, DEFAULT_SKIN, skinsFor, type CharacterId, type Expression } from '@hdp/shared';
+import { CHARACTER_IDS, DEFAULT_SKIN, EDITION_BY_ID, skinsFor, type CharacterId, type Expression } from '@hdp/shared';
 import { Character } from '../components/Character';
 import { skinArt } from '../components/skins';
 import { TopBar } from '../components/ui';
@@ -54,10 +54,16 @@ export function Skins({ go }: { go: Go }) {
           const on = s.id === equipped;
           return (
             <article key={s.id} className={`skin-card card paper ${on ? 'equipped' : ''}`} style={{ ['--accent' as string]: skinArt(char, s.id)?.accent ?? info.accent }}>
-              <button className="skin-preview" onClick={() => setExpr((e) => (e + 1) % PREVIEW.length)} aria-label="Cambiar expresión">
+              <button className="skin-preview" onClick={() => setExpr((e) => (e + 1) % PREVIEW.length)}>
+                <span className="sr-only">Cambiar expresión: </span>
                 <Character id={char} skin={s.id} expression={PREVIEW[expr]} size={150} title={`${info.name} · ${s.name}`} />
               </button>
               <h3>{s.name}</h3>
+              {s.edition && (
+                <span className="skin-edition small">
+                  <span aria-hidden="true">{EDITION_BY_ID[s.edition].icon}</span> Colección {EDITION_BY_ID[s.edition].name}
+                </span>
+              )}
               <p className="small">{s.description}</p>
               <button
                 className={`btn ${on ? 'btn-ghost' : 'btn-primary'}`}
