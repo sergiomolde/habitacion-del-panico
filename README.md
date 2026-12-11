@@ -1,5 +1,7 @@
 # 🩸 HABITACIÓN DEL PÁNICO
 
+[![CI](https://github.com/sergiomolde/habitacion-del-panico/actions/workflows/ci.yml/badge.svg)](https://github.com/sergiomolde/habitacion-del-panico/actions/workflows/ci.yml)
+
 Videojuego web de preguntas abiertas en el que **gana la respuesta más rara que siga siendo válida**. Un jurado de IA
 (Claude) comprueba cada respuesta y decide su rareza; el servidor calcula la puntuación. Universo de terror, cine de
 culto y humor absurdo, con cinco protagonistas (Roberto, Natalia, Sergio, Nybu y Eric) y una habitación que se
