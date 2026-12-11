@@ -38,6 +38,6 @@ export default defineConfig({
         url: `http://localhost:${PORT}/api/config`,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
-        env: { PORT: String(PORT), PGLITE_PATH: 'memory', DATABASE_URL: '', ANTHROPIC_API_KEY: '', ADMIN_PASSWORD: '' },
+        env: { PORT: String(PORT), PGLITE_PATH: 'memory', DATABASE_URL: '', ANTHROPIC_API_KEY: '', ADMIN_PASSWORD: '', REGISTER_PER_MINUTE: '600' },
       },
 });

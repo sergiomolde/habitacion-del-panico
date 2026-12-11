@@ -98,7 +98,13 @@ export const api = {
   },
   ensurePlayer,
   updateMe: (name: string, character: CharacterId) => request('/players/me', { method: 'PATCH', body: JSON.stringify({ name, character }) }),
-  packs: (edition: EditionId = ed()) => fetch(`/api/packs?edition=${edition}`).then((r) => r.json() as Promise<Array<PackInfo & { questions: number }>>),
+  // Público: no da de alta a nadie, pero si ya hay identidad la envía (el límite de peticiones cuenta por jugador, no por IP).
+  packs: (edition: EditionId = ed()) => {
+    const token = getProfile().token;
+    return fetch(`/api/packs?edition=${edition}`, { headers: token ? { 'x-player-token': token } : {} }).then(
+      (r) => r.json() as Promise<Array<PackInfo & { questions: number }>>,
+    );
+  },
   dailyStatus: () => request<DailyStatus>(`/daily/status?edition=${ed()}`),
   startRun: (mode: GameMode, character: CharacterId, opts: { packId?: string; date?: string } = {}) =>
     post<RunStartResponse>('/runs', { mode, character, edition: ed(), ...opts }),

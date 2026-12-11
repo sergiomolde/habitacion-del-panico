@@ -49,6 +49,8 @@ export const config = {
   secret: loadSecret(),
   /** Panel de administración desactivado si no se define. */
   adminPassword: env.ADMIN_PASSWORD ?? '',
+  /** Altas de jugador por minuto e IP. Solo las E2E (todas desde 127.0.0.1) lo suben. */
+  registerPerMinute: int(env.REGISTER_PER_MINUTE, 6),
   /** La IA se activa si el SDK encuentra credenciales (ANTHROPIC_API_KEY, etc.) y JUDGE_DISABLED != 1. */
   judgeDisabled: env.JUDGE_DISABLED === '1',
   judgeModel: env.JUDGE_MODEL ?? 'claude-opus-5-5',

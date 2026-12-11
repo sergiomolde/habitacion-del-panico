@@ -50,7 +50,7 @@ api.get('/config', (_req, res) => {
 });
 
 // ── Jugadores (sin registro: identidad anónima firmada) ──────
-api.post('/players', rateLimit('register', 6, 10), async (req, res) => {
+api.post('/players', rateLimit('register', config.registerPerMinute, config.registerPerMinute + 4), async (req, res) => {
   const id = crypto.randomUUID();
   const now = Date.now();
   await db.run(
