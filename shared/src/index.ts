@@ -21,11 +21,35 @@ export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
   absurda: 'Humor absurdo',
 };
 
+// ── Versiones del juego ──────────────────────────────────────
+/** Cada versión es un juego completo: su reto diario, su clasificación, sus packs. «global» mezcla las demás. */
+export type EditionId = 'terror' | 'clasica' | 'dibujos' | 'global';
+
+export interface EditionInfo {
+  id: EditionId;
+  name: string;
+  tagline: string;
+  icon: string;
+}
+
+export const EDITIONS: EditionInfo[] = [
+  { id: 'terror', name: 'Terror', tagline: 'Cine de miedo, culto y humor negro.', icon: '🔪' },
+  { id: 'clasica', name: 'Clásica', tagline: 'Cultura general de toda la vida.', icon: '🎓' },
+  { id: 'dibujos', name: 'Dibujos animados', tagline: 'Películas y series de animación.', icon: '🎨' },
+  { id: 'global', name: 'Global', tagline: 'Un poco de todo: preguntas de todas las versiones.', icon: '🌍' },
+];
+export const EDITION_IDS = EDITIONS.map((e) => e.id);
+export const EDITION_BY_ID = Object.fromEntries(EDITIONS.map((e) => [e.id, e])) as Record<EditionId, EditionInfo>;
+export const isEdition = (v: unknown): v is EditionId => EDITION_IDS.includes(v as EditionId);
+/** Valor seguro a partir de una entrada no confiable (por defecto, terror). */
+export const asEdition = (v: unknown): EditionId => (isEdition(v) ? v : 'terror');
+
 export interface PackInfo {
   id: string;
   name: string;
   description: string;
   icon: string;
+  edition: EditionId;
 }
 
 export interface QuestionPublic {
@@ -203,6 +227,7 @@ export type GameMode = 'daily' | 'endless' | 'archive' | 'pack' | 'multi';
 export interface RunStartResponse {
   runId: string;
   mode: GameMode;
+  edition: EditionId;
   total: number | null; // null = infinito
   lives: number | null;
   challengeNumber?: number;
@@ -236,6 +261,7 @@ export interface RunAnswerSummary {
 export interface RunSummary {
   runId: string;
   mode: GameMode;
+  edition: EditionId;
   score: number;
   answers: RunAnswerSummary[];
   ranked: boolean;
@@ -274,6 +300,7 @@ export interface MultiRoomState {
   questionIndex: number;
   total: number;
   packId: string | null;
+  edition: EditionId;
 }
 
 export interface RevealRow {

@@ -1,4 +1,4 @@
-import type { QuestionPublic, QuestionType } from '@hdp/shared';
+import { asEdition, type EditionId, type QuestionPublic, type QuestionType } from '@hdp/shared';
 import { db } from '../db.js';
 
 export interface QuestionRow {
@@ -11,6 +11,8 @@ export interface QuestionRow {
   obvious: string[];
   accepted: string[];
   active: boolean;
+  /** Versión del juego, la de su pack. */
+  edition: EditionId;
 }
 
 interface RawRow {
@@ -23,6 +25,7 @@ interface RawRow {
   obvious: string;
   accepted: string;
   active: number;
+  edition: string | null;
 }
 
 function hydrate(r: RawRow): QuestionRow {
@@ -36,6 +39,7 @@ function hydrate(r: RawRow): QuestionRow {
     obvious: JSON.parse(r.obvious) as string[],
     accepted: JSON.parse(r.accepted) as string[],
     active: r.active === 1,
+    edition: asEdition(r.edition),
   };
 }
 
@@ -46,7 +50,7 @@ let cache: { at: number; all: QuestionRow[]; byId: Map<string, QuestionRow> } | 
 
 async function load() {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache;
-  const all = (await db.all<RawRow>('SELECT * FROM questions ORDER BY id')).map(hydrate);
+  const all = (await db.all<RawRow>('SELECT q.*, p.edition FROM questions q LEFT JOIN packs p ON p.id = q.pack ORDER BY q.id')).map(hydrate);
   cache = { at: Date.now(), all, byId: new Map(all.map((q) => [q.id, q])) };
   return cache;
 }
@@ -64,8 +68,12 @@ export async function getQuestions(ids: string[]): Promise<QuestionRow[]> {
   return ids.map((id) => c.byId.get(id)).filter((q): q is QuestionRow => !!q);
 }
 
-export async function activeQuestions(pack?: string): Promise<QuestionRow[]> {
-  return (await load()).all.filter((q) => q.active && (!pack || q.pack === pack));
+/** Preguntas activas, de un pack o de una versión («global» = todas). */
+export async function activeQuestions(opts: { pack?: string; edition?: EditionId } = {}): Promise<QuestionRow[]> {
+  const { pack, edition } = opts;
+  return (await load()).all.filter(
+    (q) => q.active && (!pack || q.pack === pack) && (!edition || edition === 'global' || q.edition === edition),
+  );
 }
 
 export async function allQuestions(): Promise<QuestionRow[]> {

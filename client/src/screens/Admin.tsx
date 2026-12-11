@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { QUESTION_TYPE_LABEL, RARITY_TIERS, type QuestionType, type RarityId } from '@hdp/shared';
+import { EDITIONS, EDITION_BY_ID, QUESTION_TYPE_LABEL, RARITY_TIERS, type EditionId, type QuestionType, type RarityId } from '@hdp/shared';
 import { Btn, ErrorBox, Loading, TabPanel, Tabs, TopBar } from '../components/ui';
 import { adminApi, ApiError } from '../lib/api';
 
@@ -213,6 +213,7 @@ interface PackRow {
   name: string;
   description: string;
   icon: string;
+  edition: EditionId;
   active: number;
   sort: number;
   questions: number;
@@ -348,7 +349,7 @@ function PacksAdmin() {
     e.preventDefault();
     if (!edit) return;
     try {
-      await adminApi.call(`/packs/${edit.id}`, 'PUT', { name: edit.name, description: edit.description, icon: edit.icon, active: !!edit.active, sort: Number(edit.sort) || 0 });
+      await adminApi.call(`/packs/${edit.id}`, 'PUT', { name: edit.name, description: edit.description, icon: edit.icon, edition: edit.edition, active: !!edit.active, sort: Number(edit.sort) || 0 });
       setEdit(null);
       setMsg('Pack guardado.');
       reload();
@@ -371,7 +372,7 @@ function PacksAdmin() {
   return (
     <div>
       <div className="row admin-toolbar">
-        <Btn onClick={() => setEdit({ id: '', name: '', description: '', icon: 'film', active: 1, sort: data.length, questions: 0 })}>Nuevo pack</Btn>
+        <Btn onClick={() => setEdit({ id: '', name: '', description: '', icon: 'film', edition: 'terror', active: 1, sort: data.length, questions: 0 })}>Nuevo pack</Btn>
       </div>
       {msg && <p className="notice small">{msg}</p>}
       {edit && (
@@ -381,7 +382,12 @@ function PacksAdmin() {
             <label className="field"><span>Nombre</span><input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} required /></label>
             <label className="field"><span>Icono</span>
               <select value={edit.icon} onChange={(e) => setEdit({ ...edit, icon: e.target.value })}>
-                {['film', 'vhs', 'gamepad', 'tv', 'dice', 'book', 'mask', 'claw', 'spiral', 'axe', 'door'].map((i) => <option key={i}>{i}</option>)}
+                {['film', 'vhs', 'gamepad', 'tv', 'dice', 'book', 'mask', 'claw', 'spiral', 'axe', 'door', 'globe', 'scroll', 'flask', 'ball', 'music', 'clapper', 'pan', 'house', 'castle', 'toy', 'dragon', 'banana', 'web', 'crown', 'palette'].map((i) => <option key={i}>{i}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Versión</span>
+              <select value={edit.edition} onChange={(e) => setEdit({ ...edit, edition: e.target.value as EditionId })}>
+                {EDITIONS.filter((e) => e.id !== 'global').map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
               </select>
             </label>
             <label className="field"><span>Orden</span><input type="number" value={edit.sort} onChange={(e) => setEdit({ ...edit, sort: Number(e.target.value) })} /></label>
@@ -392,11 +398,11 @@ function PacksAdmin() {
         </form>
       )}
       <table className="table">
-        <thead><tr><th>Id</th><th>Nombre</th><th>Preguntas</th><th>Activo</th><th /></tr></thead>
+        <thead><tr><th>Id</th><th>Nombre</th><th>Versión</th><th>Preguntas</th><th>Activo</th><th /></tr></thead>
         <tbody>
           {data.map((p) => (
             <tr key={p.id} className={p.active ? '' : 'inactive'}>
-              <td>{p.id}</td><td>{p.name}<br /><small className="muted">{p.description}</small></td><td>{p.questions}</td><td>{p.active ? 'sí' : 'no'}</td>
+              <td>{p.id}</td><td>{p.name}<br /><small className="muted">{p.description}</small></td><td>{EDITION_BY_ID[p.edition]?.name ?? p.edition}</td><td>{p.questions}</td><td>{p.active ? 'sí' : 'no'}</td>
               <td>
                 <button className="link" onClick={() => setEdit(p)}>Editar</button>{' '}
                 <button className="link" onClick={() => void remove(p.id)} disabled={p.questions > 0}>Eliminar</button>
@@ -413,7 +419,8 @@ function PacksAdmin() {
 interface SchedRow { date: string; questionIds: string[] | null; createdBy: string | null; played: number }
 
 function Schedule() {
-  const { data, error, reload } = useAdmin<SchedRow[]>('/schedule');
+  const [edition, setEdition] = useState<EditionId>('terror');
+  const { data, error, reload } = useAdmin<SchedRow[]>(`/schedule?edition=${edition}`);
   const qs = useAdmin<QRow[]>('/questions');
   const [edit, setEdit] = useState<{ date: string; ids: string[] } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -421,7 +428,7 @@ function Schedule() {
 
   async function generate(date: string) {
     try {
-      const r = await adminApi.call<{ questionIds: string[] }>(`/schedule/${date}/generate`, 'POST');
+      const r = await adminApi.call<{ questionIds: string[] }>(`/schedule/${date}/generate?edition=${edition}`, 'POST');
       setMsg(`Generado automáticamente: ${r.questionIds.join(', ')}`);
       reload();
     } catch (err) {
@@ -431,7 +438,7 @@ function Schedule() {
   async function save() {
     if (!edit) return;
     try {
-      await adminApi.call(`/schedule/${edit.date}`, 'PUT', { questionIds: edit.ids });
+      await adminApi.call(`/schedule/${edit.date}?edition=${edition}`, 'PUT', { questionIds: edit.ids });
       setMsg('Desafío programado.');
       setEdit(null);
       reload();
@@ -445,8 +452,14 @@ function Schedule() {
     <div>
       <p className="muted small">
         Si un día no está programado, el servidor genera la selección al primer acceso (determinista y equilibrada). Un
-        desafío con partidas ya no se puede cambiar.
+        desafío con partidas ya no se puede cambiar. Cada versión tiene su propio desafío.
       </p>
+      <label className="field">
+        <span>Versión</span>
+        <select value={edition} onChange={(e) => { setEdition(e.target.value as EditionId); setEdit(null); }}>
+          {EDITIONS.map((e) => <option key={e.id} value={e.id}>{e.icon} {e.name}</option>)}
+        </select>
+      </label>
       {msg && <p className="notice small">{msg}</p>}
       {edit && (
         <div className="card paper editor">

@@ -1,6 +1,7 @@
 import type {
   AnswerResponse,
   CharacterId,
+  EditionId,
   GameMode,
   LeaderboardEntry,
   MultiSnapshot,
@@ -54,6 +55,9 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
   return body;
 }
 
+/** Versión elegida en el perfil: decide desafío, clasificaciones, packs y archivo. */
+const ed = (): EditionId => getProfile().settings.edition;
+
 const post = <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}) });
 
 export interface ServerConfig {
@@ -94,10 +98,10 @@ export const api = {
   },
   ensurePlayer,
   updateMe: (name: string, character: CharacterId) => request('/players/me', { method: 'PATCH', body: JSON.stringify({ name, character }) }),
-  packs: () => fetch('/api/packs').then((r) => r.json() as Promise<Array<PackInfo & { questions: number }>>),
-  dailyStatus: () => request<DailyStatus>('/daily/status'),
+  packs: (edition: EditionId = ed()) => fetch(`/api/packs?edition=${edition}`).then((r) => r.json() as Promise<Array<PackInfo & { questions: number }>>),
+  dailyStatus: () => request<DailyStatus>(`/daily/status?edition=${ed()}`),
   startRun: (mode: GameMode, character: CharacterId, opts: { packId?: string; date?: string } = {}) =>
-    post<RunStartResponse>('/runs', { mode, character, ...opts }),
+    post<RunStartResponse>('/runs', { mode, character, edition: ed(), ...opts }),
   next: (runId: string) => post<ServedQuestion>(`/runs/${runId}/next`),
   answer: (runId: string, index: number, text: string) => post<AnswerResponse & { elapsedMs: number }>(`/runs/${runId}/answer`, { index, text }),
   timeout: (runId: string, index: number) => post<AnswerResponse>(`/runs/${runId}/timeout`, { index }),
@@ -105,13 +109,13 @@ export const api = {
   appeal: (runId: string, index: number, comment = '') => post<{ ok: boolean }>('/appeals', { runId, index, comment }),
   dailyBoard: (date?: string) =>
     request<{ date: string; challengeNumber: number; entries: LeaderboardEntry[]; players: number; average: number }>(
-      `/leaderboard/daily${date ? `?date=${date}` : ''}`,
+      `/leaderboard/daily?edition=${ed()}${date ? `&date=${date}` : ''}`,
     ),
-  endlessBoard: () => request<{ entries: LeaderboardEntry[] }>('/leaderboard/endless'),
-  archive: () => request<ArchiveItem[]>('/archive'),
+  endlessBoard: () => request<{ entries: LeaderboardEntry[] }>(`/leaderboard/endless?edition=${ed()}`),
+  archive: () => request<ArchiveItem[]>(`/archive?edition=${ed()}`),
   // Multijugador: el servidor manda; el cliente solo sondea y envía acciones.
   multi: {
-    create: (name: string, character: CharacterId, skin: string, packId: string | null) => post<MultiSnapshot>('/multi/rooms', { name, character, skin, packId }),
+    create: (name: string, character: CharacterId, skin: string, packId: string | null) => post<MultiSnapshot>('/multi/rooms', { name, character, skin, packId, edition: ed() }),
     join: (code: string, name: string, character: CharacterId, skin: string) => post<MultiSnapshot>(`/multi/rooms/${encodeURIComponent(code)}/join`, { name, character, skin }),
     state: (code: string) => request<MultiSnapshot>(`/multi/rooms/${encodeURIComponent(code)}`, {}, false),
     pick: (code: string, character: CharacterId, skin: string) => post<MultiSnapshot>(`/multi/rooms/${encodeURIComponent(code)}/pick`, { character, skin }),

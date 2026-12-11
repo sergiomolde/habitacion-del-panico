@@ -84,7 +84,15 @@ estadísticas de uso, coste y latencia del jurado.
 | Noche sin fin | Preguntas aleatorias, dificultad progresiva, 3 vidas (fallo o tiempo agotado = −1). Clasificación por puntuación. |
 | Multijugador | Salas privadas (sincronización por sondeo, sin WebSocket) con código de 5 caracteres y enlace de invitación, 2–8 personas, elección de personaje, preguntas y reloj compartidos, revelado de respuestas, podio, revancha y reconexión. |
 | Archivo del terror | Desafíos de días anteriores: rejugables (sin afectar a su clasificación), con jugadores, récord, media y clasificación histórica. |
-| Especializaciones | 11 packs temáticos (cine de terror, culto, videojuegos, series, criaturas, absurdas…). |
+| Especializaciones | 27 packs temáticos: 11 de terror, 8 de la clásica y 8 de dibujos animados. |
+
+**Versiones.** El juego tiene cuatro versiones completas, elegidas en el vestíbulo (y en Clasificaciones, Archivo,
+Especializaciones y al crear una sala): **Terror** (la original), **Clásica** (cultura general), **Dibujos animados**
+(Disney, Pixar, DreamWorks, Illumination, Sony Pictures Animation y series) y **Global**, que mezcla preguntas de las
+otras tres (como mucho 3 de una misma versión por desafío). Cada una tiene su propio desafío diario, Noche sin fin,
+clasificaciones y archivo; un pack o una sala usan la versión de su pack. Cada versión tiene su paleta y fondo, y el
+jurado ajusta el tono de sus explicaciones. Las preguntas de dibujos solo citan obras por su título: no se usan
+imágenes, personajes dibujados ni logotipos de los estudios.
 
 Camerino de aspectos: cada personaje tiene su aspecto clásico y dos alternativos (15 en total, ilustraciones SVG
 originales en `client/src/components/skins.tsx`). El aspecto equipado se ve en todas las partidas y se sincroniza en
@@ -116,7 +124,7 @@ shared/   tipos y reglas comunes (categorías, rangos, fases, protocolo multijug
 server/   Node + Express 5 + PostgreSQL (pg en producción, PGlite en local y en tests)
   sql/migrations/  migraciones versionadas (0001_init.sql, 0002_…, todo en el esquema «hdp»)
   scripts/migrate.ts  aplica las migraciones pendientes (npm run db:migrate)
-  src/data/questions.ts  las 160 preguntas (40 de cada tipo) y 11 packs de la semilla
+  src/data/questions.ts  las 160 preguntas de terror (40 de cada tipo) y 11 packs; `clasica.ts` y `dibujos.ts`, 120 preguntas (30 de cada tipo) y 8 packs cada una
   src/judge/     jurado: filtro previo, caché, IA (Claude), juez local, mezcla con rareza observada
   src/game/      partidas (autoridad del servidor), selección diaria, preguntas
   src/routes/    API pública y API de administración
@@ -228,14 +236,14 @@ resolverían y la arquitectura está preparada para ello.
 
 ## Verificado
 
-- `npm test`: 38 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
-  expresiones renderizados como en la tarjeta para compartir, migración del perfil guardado) en **Node 22.23 y Node 20.20**: carga completa de la semilla (160 preguntas, 11 packs; las que falten se añaden al arrancar),
+- `npm test`: 40 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
+  expresiones renderizados como en la tarjeta para compartir, migración del perfil guardado) en **Node 22.23 y Node 20.20**: carga completa de la semilla (400 preguntas, 27 packs; desafío propio por versión y mezcla de la global; las que falten se añaden al arrancar),
   limitador compartido, filtro previo, juez local, mezcla de rareza, selección diaria en 200 semillas, partidas
   completas, duplicados concurrentes, reloj, tiempo agotado, aislamiento entre jugadores, y una sala multijugador
   completa por HTTP (7 rondas, tiempo agotado, podio, puntos = suma de veredictos del servidor, revancha, intrusos).
 - `npm run typecheck` y `npm run build` en Node 20 y 22.
-- `npm run test:e2e`: 29 pruebas en Chromium de escritorio y móvil: las 9 pantallas sin errores de axe en modo
-  normal y de alto contraste, navegación por teclado, una diaria completa solo con teclado hasta la tarjeta PNG,
+- `npm run test:e2e`: 32 pruebas en Chromium de escritorio y móvil: las 9 pantallas sin errores de axe en modo
+  normal y de alto contraste, los temas de las versiones Clásica, Dibujos y Global, navegación por teclado, una diaria completa solo con teclado hasta la tarjeta PNG,
   una sala multijugador de dos con aspectos sincronizados, y texto al 150 % sin desbordes.
 - El esquema que crean las migraciones coincide columna a columna e índice a índice con el de producción.
 - La función de Netlify empaquetada, probada contra un servidor PostgreSQL real por protocolo de red.

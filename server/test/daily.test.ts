@@ -26,3 +26,23 @@ describe('selección equilibrada del desafío diario', () => {
     expect(await dailyQuestionIds('2026-12-24')).not.toEqual(await dailyQuestionIds('2026-12-25'));
   });
 });
+
+describe('versiones del juego', () => {
+  it('cada versión tiene su propio desafío, con preguntas solo de esa versión; la global las mezcla', async () => {
+    const pool = await activeQuestions();
+    const edOf = new Map(pool.map((q) => [q.id, q.edition]));
+    const date = '2026-12-30';
+    for (const ed of ['terror', 'clasica', 'dibujos'] as const) {
+      const ids = await dailyQuestionIds(date, ed);
+      expect(ids).toHaveLength(7);
+      expect(ids.every((id) => edOf.get(id) === ed)).toBe(true);
+    }
+    for (let d = 1; d <= 20; d++) {
+      const ids = await dailyQuestionIds(`2027-01-${String(d).padStart(2, '0')}`, 'global');
+      const count = new Map<string, number>();
+      for (const id of ids) count.set(edOf.get(id)!, (count.get(edOf.get(id)!) ?? 0) + 1);
+      expect(Math.max(...count.values())).toBeLessThanOrEqual(3);
+      expect(count.size).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

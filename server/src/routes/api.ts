@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Router, type Response } from 'express';
 import {
   CHARACTER_IDS,
+  asEdition,
   challengeNumberFor,
   todayKey,
   type CharacterId,
@@ -79,11 +80,15 @@ api.get('/players/me', requirePlayer, async (req: AuthedRequest, res) => {
 });
 
 // ── Packs ────────────────────────────────────────────────────
-api.get('/packs', async (_req, res) => {
+api.get('/packs', async (req, res) => {
+  // Por versión; «global» (o sin versión) lista los de todas.
+  const edition = req.query.edition ? asEdition(req.query.edition) : 'global';
   const packs = await db.all(
-    `SELECT p.id, p.name, p.description, p.icon, COUNT(q.id) AS questions
+    `SELECT p.id, p.name, p.description, p.icon, p.edition, COUNT(q.id) AS questions
      FROM packs p LEFT JOIN questions q ON q.pack = p.id AND q.active = 1
-     WHERE p.active = 1 GROUP BY p.id ORDER BY p.sort, p.name`,
+     WHERE p.active = 1 AND (? = 'global' OR p.edition = ?) GROUP BY p.id ORDER BY p.sort, p.name`,
+    edition,
+    edition,
   );
   res.setHeader('Cache-Control', 'public, max-age=60');
   res.json(packs);
@@ -91,8 +96,9 @@ api.get('/packs', async (_req, res) => {
 
 // ── Desafío diario ───────────────────────────────────────────
 api.get('/daily/status', requirePlayer, async (req: AuthedRequest, res) => {
-  await dailyQuestionIds(todayKey());
-  res.json(await dailyStatus(req.playerId!));
+  const edition = asEdition(req.query.edition);
+  await dailyQuestionIds(todayKey(), edition);
+  res.json(await dailyStatus(req.playerId!, edition));
 });
 
 // ── Partidas ─────────────────────────────────────────────────
@@ -100,7 +106,13 @@ api.post('/runs', requirePlayer, rateLimit('runs', 20, 10), async (req: AuthedRe
   try {
     const mode = String(req.body?.mode) as GameMode;
     if (!['daily', 'endless', 'archive', 'pack'].includes(mode)) throw new HttpError(400, 'Modo no válido');
-    res.json(await startRun(req.playerId!, mode, asCharacter(req.body?.character), { packId: req.body?.packId, date: req.body?.date }));
+    res.json(
+      await startRun(req.playerId!, mode, asCharacter(req.body?.character), {
+        packId: req.body?.packId,
+        date: req.body?.date,
+        edition: asEdition(req.body?.edition),
+      }),
+    );
   } catch (e) {
     handle(res, e);
   }
@@ -185,47 +197,55 @@ function board(rows: Array<{ player_id: string; name: string; character: string;
 
 api.get('/leaderboard/daily', requirePlayer, async (req: AuthedRequest, res) => {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date)) ? String(req.query.date) : todayKey();
+  const edition = asEdition(req.query.edition);
   const rows = await db.all<{ player_id: string; name: string; character: string; score: number }>(
     `SELECT r.player_id, p.name, r.character, r.score FROM runs r JOIN players p ON p.id = r.player_id
-     WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.date = ? AND p.banned = 0
+     WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.edition = ? AND r.date = ? AND p.banned = 0
      ORDER BY r.score DESC, r.finished_at ASC LIMIT 20`,
+    edition,
     date,
   );
   const total = (await db.one<{ n: number; avg: number }>(
     `SELECT COUNT(*) AS n, COALESCE(AVG(r.score), 0) AS avg FROM runs r JOIN players p ON p.id = r.player_id
-     WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.date = ? AND p.banned = 0`,
+     WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.edition = ? AND r.date = ? AND p.banned = 0`,
+    edition,
     date,
   ))!;
   res.json({ date, challengeNumber: challengeNumberFor(date), entries: board(rows, req.playerId), players: total.n, average: Math.round(total.avg) });
 });
 
 api.get('/leaderboard/endless', requirePlayer, async (req: AuthedRequest, res) => {
+  const edition = asEdition(req.query.edition);
   // Mejor partida de cada jugador (con el personaje de esa partida).
   const rows = await db.all<{ player_id: string; name: string; character: string; score: number }>(
     `SELECT * FROM (
        SELECT DISTINCT ON (r.player_id) r.player_id, p.name, r.character, r.score
        FROM runs r JOIN players p ON p.id = r.player_id
-       WHERE r.mode = 'endless' AND r.finished = 1 AND p.banned = 0
+       WHERE r.mode = 'endless' AND r.finished = 1 AND r.edition = ? AND p.banned = 0
        ORDER BY r.player_id, r.score DESC, r.finished_at ASC
      ) best ORDER BY score DESC LIMIT 20`,
+    edition,
   );
   res.json({ entries: board(rows, req.playerId) });
 });
 
 // ── Archivo del terror ───────────────────────────────────────
 api.get('/archive', requirePlayer, async (req: AuthedRequest, res) => {
-  const dates = await archiveDates(60);
+  const edition = asEdition(req.query.edition);
+  const dates = await archiveDates(60, edition);
   const oldest = dates.at(-1) ?? todayKey();
   const stats = await db.all<{ date: string; n: number; best: number; avg: number }>(
     `SELECT r.date, COUNT(*) AS n, MAX(r.score) AS best, AVG(r.score) AS avg FROM runs r JOIN players p ON p.id = r.player_id
-     WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.date >= ? AND p.banned = 0 GROUP BY r.date`,
+     WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.edition = ? AND r.date >= ? AND p.banned = 0 GROUP BY r.date`,
+    edition,
     oldest,
   );
   const mine = await db.all<{ date: string; mode: string; score: number }>(
     `SELECT date, mode, MAX(score) AS score FROM runs
-     WHERE player_id = ? AND date >= ? AND finished = 1 AND (mode = 'archive' OR (mode = 'daily' AND ranked = 1))
+     WHERE player_id = ? AND edition = ? AND date >= ? AND finished = 1 AND (mode = 'archive' OR (mode = 'daily' AND ranked = 1))
      GROUP BY date, mode`,
     req.playerId!,
+    edition,
     oldest,
   );
   const byDate = new Map(stats.map((s) => [s.date, s]));

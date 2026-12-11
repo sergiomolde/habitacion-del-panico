@@ -27,7 +27,7 @@ interface Case {
 }
 
 const custom = (text: string, type: QuestionRow['type'], obvious: string[] = []): QuestionRow => ({
-  id: 'bench-' + text.length, text, type, pack: 'general', difficulty: 2, notes: '', obvious, accepted: [], active: true,
+  id: 'bench-' + text.length, text, type, pack: 'general', difficulty: 2, notes: '', obvious, accepted: [], active: true, edition: 'terror',
 });
 const Q_FREDDY = custom('¿Dónde te esconderías de Freddy Krueger?', 'absurda', ['no dormir', 'despierto', 'debajo de la cama']);
 const Q_VILLAIN = custom('Nombra un asesino de una saga de terror.', 'objetiva', ['freddy krueger', 'jason voorhees', 'michael myers']);

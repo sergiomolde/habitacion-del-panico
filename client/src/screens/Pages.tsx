@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CHARACTER_IDS, RANKS, RARITY_TIERS, rankFor, type CharacterId, type LeaderboardEntry, type PackInfo } from '@hdp/shared';
 import { Character } from '../components/Character';
-import { Btn, ErrorBox, Loading, RankEmblem, TabPanel, Tabs, TopBar, packIcon } from '../components/ui';
+import { Btn, EditionPicker, ErrorBox, Loading, RankEmblem, TabPanel, Tabs, TopBar, packIcon } from '../components/ui';
 import { api, type ArchiveItem } from '../lib/api';
 import { ACHIEVEMENTS } from '../lib/achievements';
 import { CHARACTERS } from '../lib/dialogue';
@@ -33,11 +33,13 @@ const fmtDate = (d: string) =>
 
 // ── Archivo del terror ───────────────────────────────────────
 export function Archive({ go }: { go: Go }) {
-  const { data, error, reload } = useLoad(api.archive);
+  const edition = useProfile().settings.edition;
+  const { data, error, reload } = useLoad(api.archive, [edition]);
   const [board, setBoard] = useState<string | null>(null);
   return (
     <div className="screen page">
-      <TopBar title="Archivo del terror" onBack={() => go('/')} />
+      <TopBar title={edition === 'terror' ? 'Archivo del terror' : 'Archivo'} onBack={() => go('/')} />
+      <EditionPicker />
       <p className="page-intro">
         Cintas de desafíos anteriores. Rejugarlas no cuenta para la clasificación de aquel día (sería hacer trampa con
         las respuestas ya vistas), pero queda tu mejor marca.
@@ -78,13 +80,14 @@ export function Archive({ go }: { go: Go }) {
 
 // ── Especializaciones ────────────────────────────────────────
 export function Packs({ go }: { go: Go }) {
-  const { data, error, reload } = useLoad(api.packs);
   const profile = useProfile();
+  const { data, error, reload } = useLoad(() => api.packs(), [profile.settings.edition]);
   const bestByPack = new Map<string, number>();
   for (const h of profile.history) if (h.mode === 'pack' && h.packId) bestByPack.set(h.packId, Math.max(bestByPack.get(h.packId) ?? 0, h.score));
   return (
     <div className="screen page">
       <TopBar title="Especializaciones" onBack={() => go('/')} />
+      <EditionPicker />
       <p className="page-intro">Siete preguntas de un mismo tema, elegidas al azar del pack. Sin clasificación: solo tu récord.</p>
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!data && !error && <Loading />}
@@ -123,7 +126,8 @@ function BoardList({ entries, empty }: { entries: LeaderboardEntry[]; empty: str
 }
 
 function DailyBoard({ date, compact }: { date?: string; compact?: boolean }) {
-  const { data, error, reload } = useLoad(() => api.dailyBoard(date), [date]);
+  const edition = useProfile().settings.edition;
+  const { data, error, reload } = useLoad(() => api.dailyBoard(date), [date, edition]);
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!data) return <Loading text="Consultando el registro…" />;
   return (
@@ -140,10 +144,12 @@ function DailyBoard({ date, compact }: { date?: string; compact?: boolean }) {
 
 export function Leaderboard({ go }: { go: Go }) {
   const [tab, setTab] = useState<'daily' | 'endless'>('daily');
-  const endless = useLoad(api.endlessBoard, []);
+  const edition = useProfile().settings.edition;
+  const endless = useLoad(api.endlessBoard, [edition]);
   return (
     <div className="screen page">
       <TopBar title="Clasificaciones" onBack={() => go('/')} />
+      <EditionPicker />
       <Tabs
         id="board"
         label="Clasificación"

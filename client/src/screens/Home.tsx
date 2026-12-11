@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CHARACTER_IDS, type CharacterId } from '@hdp/shared';
 import { Character } from '../components/Character';
 import { Room } from '../components/Room';
-import { Btn, Logo, Speech } from '../components/ui';
+import { Btn, EditionPicker, Logo, Speech } from '../components/ui';
 import { api, type DailyStatus, type ServerConfig } from '../lib/api';
 import { fmtCountdown, msUntilMidnightMadrid } from '../lib/clock';
 import { CHARACTERS, say, type Line } from '../lib/dialogue';
@@ -79,6 +79,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 }
 
 // ── Vestíbulo ────────────────────────────────────────────────
+const PACKS_HINT = {
+  terror: 'Packs temáticos: cine, videojuegos, criaturas, absurdo…',
+  clasica: 'Packs temáticos: geografía, historia, ciencia, deportes…',
+  dibujos: 'Packs temáticos: Disney, Pixar, DreamWorks, series…',
+  global: 'Todos los packs de todas las versiones.',
+} as const;
 type Go = (path: string) => void;
 
 export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
@@ -88,11 +94,19 @@ export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
   const [line, setLine] = useState<Line | null>(null);
   const [offline, setOffline] = useState(false);
 
+  const edition = profile.settings.edition;
   useEffect(() => {
+    setDaily(null);
     api
       .dailyStatus()
-      .then(setDaily)
+      .then((d) => {
+        setDaily(d);
+        setOffline(false);
+      })
       .catch(() => setOffline(true));
+  }, [edition]);
+
+  useEffect(() => {
     const id = window.setInterval(() => setCountdown(msUntilMidnightMadrid()), 1000);
     const p = getProfile();
     setLine(say(p.favorite, p.stats.gamesPlayed ? 'welcome_back' : 'idle', { name: p.name || 'tú' }));
@@ -143,6 +157,7 @@ export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
         </div>
 
         <Logo />
+        <EditionPicker />
 
         <div className="cast" role="group" aria-label="Elige tu personaje">
           {(['roberto', 'natalia', 'sergio', 'nybu', 'eric'] as CharacterId[]).map((c) => (
@@ -186,8 +201,8 @@ export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
           <ModeCard icon="🚪" title="Habitación diaria" text="7 preguntas, 25 segundos. Igual para todo el mundo. Una vez al día." onClick={() => go(daily?.played ? '/board' : '/play/daily')} badge={daily?.played ? 'HECHO' : `#${daily?.challengeNumber ?? ''}`} />
           <ModeCard icon="🌙" title="Noche sin fin" text="Tres velas. Cada fallo apaga una. ¿Hasta dónde bajas?" onClick={() => go('/play/endless')} badge={profile.stats.endlessBestDepth ? `MÁX ${profile.stats.endlessBestDepth}` : undefined} />
           <ModeCard icon="👥" title="Multijugador" text="Habitación privada con código. Mismas preguntas, mismo reloj." onClick={() => go('/multi')} />
-          <ModeCard icon="📼" title="Archivo del terror" text="Rejuega desafíos pasados y compara con quien estuvo allí." onClick={() => go('/archive')} />
-          <ModeCard icon="🎓" title="Especializaciones" text="Packs temáticos: cine, videojuegos, criaturas, absurdo…" onClick={() => go('/packs')} />
+          <ModeCard icon="📼" title={edition === 'terror' ? 'Archivo del terror' : 'Archivo'} text="Rejuega desafíos pasados y compara con quien estuvo allí." onClick={() => go('/archive')} />
+          <ModeCard icon="🎓" title="Especializaciones" text={PACKS_HINT[edition]} onClick={() => go('/packs')} />
         </nav>
 
         <nav className="home-links" aria-label="Más">
@@ -232,8 +247,8 @@ export function About({ onBack }: { onBack: () => void }) {
         </p>
         <ul className="rarity-table">
           <li><b>10</b> Víctima fácil — lo primero que diría cualquiera.</li>
-          <li><b>15</b> Sospechoso habitual — muy común.</li>
-          <li><b>30</b> Superviviente — válida y poco evidente.</li>
+          <li><b>20</b> Sospechoso habitual — muy común.</li>
+          <li><b>40</b> Superviviente — válida y poco evidente.</li>
           <li><b>60</b> Expediente secreto — rara y con criterio.</li>
           <li><b>85</b> Fuera de la realidad — casi nadie lo pensaría.</li>
           <li><b>100</b> Habitante de la habitación — única y brillante.</li>
@@ -250,6 +265,11 @@ export function About({ onBack }: { onBack: () => void }) {
         <p>
           Rangos al final de cada partida de 7 preguntas: de <em>Primera víctima</em> (0) a <em>Dueño de la habitación</em> (700).
           Y hay secretos. Bastantes.
+        </p>
+        <p>
+          Hay cuatro versiones, cada una con su desafío diario, su Noche sin fin, sus packs y sus clasificaciones:
+          <strong> Terror</strong> (la original), <strong>Clásica</strong> (cultura general), <strong>Dibujos animados</strong> y
+          <strong> Global</strong>, que mezcla preguntas de las otras tres. Se elige en el vestíbulo.
         </p>
         <Btn onClick={onBack}>Entendido</Btn>
       </div>

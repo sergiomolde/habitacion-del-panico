@@ -1,4 +1,4 @@
-import { normalizeAnswer, rarityByTier, type RarityId } from '@hdp/shared';
+import { normalizeAnswer, rarityByTier, type EditionId, type RarityId } from '@hdp/shared';
 import type { QuestionRow } from '../game/questionsRepo.js';
 import type { InvalidReason, Judgment } from './types.js';
 
@@ -126,7 +126,7 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-const LINES: Record<RarityId, string[]> = {
+const TERROR: Record<RarityId, string[]> = {
   victima: [
     'Es lo primero que gritaría cualquier personaje secundario. Y ya sabes cómo acaban.',
     'Respuesta de manual. Del manual que lee la primera víctima.',
@@ -154,8 +154,60 @@ const LINES: Record<RarityId, string[]> = {
   habitante: ['La habitación te reconoce. Ya eres de la casa.'],
 };
 
-function line(rarity: RarityId, key: string): string {
-  const arr = LINES[rarity];
+const CLASICA: Record<RarityId, string[]> = {
+  victima: [
+    'Respuesta de primera ronda: la habría dicho todo el plató.',
+    'Correcta, pero el público la ha gritado antes que tú.',
+    'La primera que sale en la tarjeta del presentador.',
+  ],
+  sospechoso: [
+    'Bien, aunque está entre las más repetidas del programa.',
+    'Válida y previsible: el panel ya la tenía apuntada.',
+    'Sí, pero esa ya la hemos oído varias veces esta noche.',
+  ],
+  superviviente: [
+    'Buena respuesta: pasas a la siguiente ronda.',
+    'Con criterio. El presentador asiente.',
+    'Aprobada con nota. El público aplaude.',
+  ],
+  expediente: [
+    'Poca gente la tenía: eso suma, y mucho.',
+    'Respuesta de finalista. Se nota que lees.',
+    'El jurado levanta la ceja. Para bien.',
+  ],
+  fuera: ['Nadie del plató la había pensado. ¡Ovación!', 'Eso no estaba en ninguna tarjeta. Brillante.'],
+  habitante: ['Respuesta de campeón del programa. De las que se recuerdan.'],
+};
+
+const DIBUJOS: Record<RarityId, string[]> = {
+  victima: [
+    'Esa la sabe hasta el pez de la pecera.',
+    'Respuesta de primera escena: la vimos venir desde el título.',
+    'Correcta, pero es la que diría cualquier secundario simpático.',
+  ],
+  sospechoso: [
+    'Bien, aunque esa canción ya la ha cantado mucha gente.',
+    'Válida: un clásico de la sesión de tarde.',
+    'Sí, pero esa ya salía en el tráiler.',
+  ],
+  superviviente: [
+    'Buena: te ganas un sitio en la secuela.',
+    'Con chispa. El ayudante gracioso aprueba.',
+    'Llegas al final feliz. Por ahora.',
+  ],
+  expediente: [
+    'Esa solo la saben quienes se quedan a los créditos.',
+    'Respuesta de fan de verdad: tienes las películas rayadas de tanto verlas.',
+    'Escena eliminada desbloqueada.',
+  ],
+  fuera: ['Eso no estaba en el guion gráfico. ¡Genial!', 'Animación de otro planeta. Nos encanta.'],
+  habitante: ['Directa al salón de la fama de los dibujos.'],
+};
+
+const LINES: Record<Exclude<EditionId, 'global'>, Record<RarityId, string[]>> = { terror: TERROR, clasica: CLASICA, dibujos: DIBUJOS };
+
+function line(edition: EditionId, rarity: RarityId, key: string): string {
+  const arr = LINES[edition === 'global' ? 'terror' : edition][rarity];
   return arr[hash(key) % arr.length]!;
 }
 
@@ -187,7 +239,7 @@ export function localJudge(q: QuestionRow, answer: string): Judgment {
       canonical: hit.canonical,
       originality: [0, 10, 25, 45, 65][tier]!,
       rarity,
-      explanation: line(rarity, hit.canonical),
+      explanation: line(q.edition, rarity, hit.canonical),
     };
   }
 
@@ -205,6 +257,6 @@ export function localJudge(q: QuestionRow, answer: string): Judgment {
     canonical: norm.slice(0, 60),
     originality: [0, 10, 25, 45, 65][tier]!,
     rarity,
-    explanation: line(rarity, norm),
+    explanation: line(q.edition, rarity, norm),
   };
 }

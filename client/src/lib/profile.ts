@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { CharacterId, GameMode, RarityId } from '@hdp/shared';
+import type { CharacterId, EditionId, GameMode, RarityId } from '@hdp/shared';
 
 // ─────────────────────────────────────────────────────────────
 // Perfil local. Todo vive en localStorage a través de un ProfileStore:
@@ -34,6 +34,8 @@ export interface Settings {
   highContrast: boolean;
   /** Tamaño del texto en % del tamaño base. */
   textSize: TextSize;
+  /** Versión del juego elegida (terror, clásica, dibujos o global). */
+  edition: EditionId;
 }
 
 export interface Profile {
@@ -121,6 +123,7 @@ export function defaultProfile(): Profile {
       reducedMotion: reduced,
       highContrast: typeof matchMedia !== 'undefined' && matchMedia('(prefers-contrast: more)').matches,
       textSize: 100,
+      edition: 'terror',
     },
     stats: {
       gamesPlayed: 0,

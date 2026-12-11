@@ -10,6 +10,7 @@ import {
   todayKey,
   type AnswerResponse,
   type CharacterId,
+  type EditionId,
   type GameMode,
   type RunStartResponse,
   type RunSummary,
@@ -31,6 +32,7 @@ interface RunRow {
   id: string;
   player_id: string;
   mode: GameMode;
+  edition: EditionId;
   date: string | null;
   pack_id: string | null;
   character: string;
@@ -72,6 +74,7 @@ function startResponse(run: RunRow): RunStartResponse {
   return {
     runId: run.id,
     mode: run.mode,
+    edition: run.edition,
     total: totalFor(run),
     lives: run.lives,
     date: run.date ?? undefined,
@@ -85,8 +88,9 @@ export async function startRun(
   playerId: string,
   mode: GameMode,
   character: CharacterId,
-  opts: { packId?: string; date?: string },
+  opts: { packId?: string; date?: string; edition?: EditionId },
 ): Promise<RunStartResponse> {
+  let edition: EditionId = opts.edition ?? 'terror';
   const today = todayKey();
   const now = Date.now();
   let questionIds: string[] = [];
@@ -96,7 +100,12 @@ export async function startRun(
   let lives: number | null = null;
 
   const findDaily = () =>
-    db.one<RunRow>("SELECT * FROM runs WHERE player_id = ? AND date = ? AND mode = 'daily' AND ranked = 1", playerId, today);
+    db.one<RunRow>(
+      "SELECT * FROM runs WHERE player_id = ? AND edition = ? AND date = ? AND mode = 'daily' AND ranked = 1",
+      playerId,
+      edition,
+      today,
+    );
 
   if (mode === 'daily') {
     date = today;
@@ -105,17 +114,18 @@ export async function startRun(
       if (existing.finished) throw new HttpError(409, 'Ya has jugado la habitación de hoy. Vuelve mañana… si te atreves.');
       return startResponse(existing); // reanudar (mismo temporizador, sin trampas)
     }
-    questionIds = await dailyQuestionIds(today);
+    questionIds = await dailyQuestionIds(today, edition);
     ranked = 1;
   } else if (mode === 'archive') {
     if (!opts.date || !/^\d{4}-\d{2}-\d{2}$/.test(opts.date) || opts.date >= today || challengeNumberFor(opts.date) < 1) {
       throw new HttpError(400, 'Fecha de archivo no válida');
     }
     date = opts.date;
-    questionIds = await dailyQuestionIds(date);
+    questionIds = await dailyQuestionIds(date, edition);
   } else if (mode === 'pack') {
-    const pool = await activeQuestions(opts.packId);
+    const pool = opts.packId ? await activeQuestions({ pack: opts.packId }) : [];
     if (pool.length < QUESTIONS_PER_RUN) throw new HttpError(400, 'Este pack todavía no tiene suficientes preguntas');
+    edition = pool[0]!.edition; // el pack manda
     packId = opts.packId ?? null;
     const rng = seededRng(`${playerId}-${now}`);
     // En un pack no se puede equilibrar por pack: barajamos respetando la curva de dificultad.
@@ -134,11 +144,12 @@ export async function startRun(
   const id = crypto.randomUUID();
   // El índice único (jugador, fecha) de las diarias clasificatorias impide dos partidas aunque lleguen a la vez.
   const inserted = await db.one<RunRow>(
-    `INSERT INTO runs (id, player_id, mode, date, pack_id, character, question_ids, lives, ranked, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING *`,
+    `INSERT INTO runs (id, player_id, mode, edition, date, pack_id, character, question_ids, lives, ranked, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING *`,
     id,
     playerId,
     mode,
+    edition,
     date,
     packId,
     character,
@@ -158,7 +169,7 @@ async function nextEndlessQuestion(run: RunRow, used: string[]): Promise<string>
   const idx = used.length;
   const wantDiff = Math.min(3, 1 + Math.floor(idx / 4));
   const usedSet = new Set(used);
-  const all = await activeQuestions();
+  const all = await activeQuestions({ edition: run.edition });
   let pool = all.filter((q) => !usedSet.has(q.id));
   if (pool.length === 0) pool = all;
   const prevType = used.length ? (await getQuestion(used[used.length - 1]!))?.type : undefined;
@@ -367,8 +378,9 @@ export async function runSummary(runId: string, playerId: string): Promise<RunSu
     const r = (await db.one<{ better: number; total: number }>(
       `SELECT COUNT(*) FILTER (WHERE r.score > ?) AS better, COUNT(*) AS total
        FROM runs r JOIN players p ON p.id = r.player_id
-       WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.date = ? AND p.banned = 0`,
+       WHERE r.mode = 'daily' AND r.ranked = 1 AND r.finished = 1 AND r.edition = ? AND r.date = ? AND p.banned = 0`,
       run.score,
+      run.edition,
       run.date,
     ))!;
     position = r.better + 1;
@@ -386,6 +398,7 @@ export async function runSummary(runId: string, playerId: string): Promise<RunSu
   return {
     runId: run.id,
     mode: run.mode,
+    edition: run.edition,
     score: run.score,
     ranked: run.ranked === 1,
     date: run.date ?? undefined,
@@ -397,11 +410,12 @@ export async function runSummary(runId: string, playerId: string): Promise<RunSu
   };
 }
 
-export async function dailyStatus(playerId: string) {
+export async function dailyStatus(playerId: string, edition: EditionId = 'terror') {
   const today = todayKey();
   const run = await db.one<{ id: string; finished: number; score: number }>(
-    "SELECT id, finished, score FROM runs WHERE player_id = ? AND date = ? AND mode = 'daily' AND ranked = 1",
+    "SELECT id, finished, score FROM runs WHERE player_id = ? AND edition = ? AND date = ? AND mode = 'daily' AND ranked = 1",
     playerId,
+    edition,
     today,
   );
   return {

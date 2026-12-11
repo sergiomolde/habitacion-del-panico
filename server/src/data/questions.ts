@@ -1,4 +1,6 @@
 import type { PackInfo, QuestionType } from '@hdp/shared';
+import { CLASICA_PACKS, CLASICA_QUESTIONS } from './clasica.js';
+import { DIBUJOS_PACKS, DIBUJOS_QUESTIONS } from './dibujos.js';
 
 /**
  * Banco semilla de preguntas. Se carga en la base de datos la primera vez que
@@ -21,21 +23,21 @@ export interface SeedQuestion {
   accepted?: string[];
 }
 
-export const PACKS: PackInfo[] = [
-  { id: 'cine-terror', name: 'Cine de terror', description: 'Clásicos, sustos y sangre de celuloide.', icon: 'film' },
-  { id: 'culto', name: 'Películas de culto', description: 'Lo que se ve a las 3 de la mañana en VHS.', icon: 'vhs' },
-  { id: 'videojuegos', name: 'Videojuegos', description: 'Pasillos oscuros, munición escasa, partidas guardadas.', icon: 'gamepad' },
-  { id: 'series', name: 'Series', description: 'Maratones que no deberían haber existido.', icon: 'tv' },
-  { id: 'friki', name: 'Cultura friki', description: 'Referencias que solo entiende tu grupo.', icon: 'dice' },
-  { id: 'general', name: 'Cultura general (maldita)', description: 'Lo de siempre, pero con un cadáver en el armario.', icon: 'book' },
-  { id: 'villanos', name: 'Villanos', description: 'Máscaras, guantes con cuchillas y malas intenciones.', icon: 'mask' },
-  { id: 'criaturas', name: 'Criaturas', description: 'Cosas con demasiados dientes.', icon: 'claw' },
-  { id: 'absurdas', name: 'Situaciones absurdas', description: 'Lógica de película de serie B.', icon: 'spiral' },
-  { id: 'supervivencia', name: 'Supervivencia', description: 'Cómo no ser el primero en morir.', icon: 'axe' },
-  { id: 'lugares', name: 'Lugares cinematográficos', description: 'Hoteles, sótanos y pueblos con niebla.', icon: 'door' },
+const TERROR_PACKS: PackInfo[] = [
+  { id: 'cine-terror', name: 'Cine de terror', description: 'Clásicos, sustos y sangre de celuloide.', icon: 'film', edition: 'terror' },
+  { id: 'culto', name: 'Películas de culto', description: 'Lo que se ve a las 3 de la mañana en VHS.', icon: 'vhs', edition: 'terror' },
+  { id: 'videojuegos', name: 'Videojuegos', description: 'Pasillos oscuros, munición escasa, partidas guardadas.', icon: 'gamepad', edition: 'terror' },
+  { id: 'series', name: 'Series', description: 'Maratones que no deberían haber existido.', icon: 'tv', edition: 'terror' },
+  { id: 'friki', name: 'Cultura friki', description: 'Referencias que solo entiende tu grupo.', icon: 'dice', edition: 'terror' },
+  { id: 'general', name: 'Cultura general (maldita)', description: 'Lo de siempre, pero con un cadáver en el armario.', icon: 'book', edition: 'terror' },
+  { id: 'villanos', name: 'Villanos', description: 'Máscaras, guantes con cuchillas y malas intenciones.', icon: 'mask', edition: 'terror' },
+  { id: 'criaturas', name: 'Criaturas', description: 'Cosas con demasiados dientes.', icon: 'claw', edition: 'terror' },
+  { id: 'absurdas', name: 'Situaciones absurdas', description: 'Lógica de película de serie B.', icon: 'spiral', edition: 'terror' },
+  { id: 'supervivencia', name: 'Supervivencia', description: 'Cómo no ser el primero en morir.', icon: 'axe', edition: 'terror' },
+  { id: 'lugares', name: 'Lugares cinematográficos', description: 'Hoteles, sótanos y pueblos con niebla.', icon: 'door', edition: 'terror' },
 ];
 
-export const SEED_QUESTIONS: SeedQuestion[] = [
+const TERROR_QUESTIONS: SeedQuestion[] = [
   // ═════════════ CINE DE TERROR (objetivas) ═════════════
   {
     id: 'q001', text: 'Nombra una película de terror española.', type: 'objetiva', pack: 'cine-terror', difficulty: 1,
@@ -907,3 +909,6 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
     obvious: ['venderlo', 'quemarlo', 'un airbnb'],
   },
 ];
+
+export const PACKS: PackInfo[] = [...TERROR_PACKS, ...CLASICA_PACKS, ...DIBUJOS_PACKS];
+export const SEED_QUESTIONS: SeedQuestion[] = [...TERROR_QUESTIONS, ...CLASICA_QUESTIONS, ...DIBUJOS_QUESTIONS];

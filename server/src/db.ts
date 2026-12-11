@@ -160,16 +160,15 @@ export const reseed = async () => seed(await driver());
 async function seed(d: Driver) {
   const q = async (sql: string, params: unknown[] = []) => (await d.query(sql, params)).rows;
   const now = Date.now();
-  const packs = ((await q('SELECT COUNT(*) AS n FROM packs'))[0] as { n: number }).n;
-  if (packs === 0) {
+  // Siempre: así los packs y preguntas nuevos de la semilla llegan a bases ya creadas (los existentes no se tocan).
+  {
     const params: unknown[] = [];
     const values = PACKS.map((p, i) => {
-      params.push(p.id, p.name, p.description, p.icon, i);
-      return '(?, ?, ?, ?, ?)';
+      params.push(p.id, p.name, p.description, p.icon, i, p.edition);
+      return '(?, ?, ?, ?, ?, ?)';
     });
-    await q(`INSERT INTO packs (id, name, description, icon, sort) VALUES ${values.join(', ')} ON CONFLICT (id) DO NOTHING`, params);
+    await q(`INSERT INTO packs (id, name, description, icon, sort, edition) VALUES ${values.join(', ')} ON CONFLICT (id) DO NOTHING`, params);
   }
-  // Siempre: así las preguntas nuevas de la semilla llegan a bases ya creadas (las existentes no se tocan).
   {
     const params: unknown[] = [];
     const values = SEED_QUESTIONS.map((s) => {

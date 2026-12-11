@@ -747,3 +747,40 @@ main.app:focus { outline: none; }
 .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--paper-ink); outline-offset: 2px; }
 .toast-close { background: none; border: 0; color: inherit; font: inherit; margin-left: 0.6rem; cursor: pointer; min-width: 1.75rem; min-height: 1.75rem; }
+
+/* ── Versiones del juego ─────────────────────────────────────
+   Terror es el tema base. Las demás cambian paleta y fondo (sin
+   escenas de terror ni grano VHS) y mantienen el contraste oscuro. */
+.edition-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin: 0.6rem auto 0.4rem; }
+.edition-opt { background: rgba(11, 10, 10, 0.7); border: 1px solid var(--line); color: var(--gray-2); border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.9rem; cursor: pointer; transition: border-color 0.2s, color 0.2s; }
+.edition-opt:hover { border-color: var(--gray-2); color: var(--paper); }
+.edition-opt.on { border-color: var(--blood-bright); color: var(--paper); background: color-mix(in srgb, var(--blood) 45%, var(--ink)); }
+.logo-edition { font-family: var(--f-type); font-size: clamp(0.9rem, 2.4vw, 1.3rem); letter-spacing: 0.3em; text-transform: uppercase; color: var(--blood-text); margin-top: 0.7rem; }
+.logo-sm .logo-edition { font-size: 0.8rem; }
+
+body.ed-clasica { --ink: #0a1020; --ink-2: #111a30; --ink-3: #1a2542; --line: #2a3658; --blood: #8a6a12; --blood-bright: #d9a92a; --blood-text: #f0c34a; --ok: #7fb0d9; }
+body.ed-dibujos { --ink: #140b22; --ink-2: #1e1233; --ink-3: #2a1a47; --line: #3d2a63; --blood: #a1286f; --blood-bright: #ff5fae; --blood-text: #ff8cc6; --ok: #6fe0c4; }
+body.ed-global { --ink: #081614; --ink-2: #0e211e; --ink-3: #15302b; --line: #23463f; --blood: #1f7a66; --blood-bright: #35c4a1; --blood-text: #5fe0bf; --ok: #e0c35f; }
+
+body:is(.ed-clasica, .ed-dibujos, .ed-global) :is(.grain, .scanlines) { display: none; }
+body:is(.ed-clasica, .ed-dibujos, .ed-global) :is(.room-svg, .room-fog) { display: none; }
+body:is(.ed-clasica, .ed-dibujos, .ed-global) .logo-drip { display: none; }
+body:is(.ed-clasica, .ed-dibujos, .ed-global) .logo-a { animation: none; }
+/* Clásica: plató de concurso con focos dorados. */
+body.ed-clasica .room { background:
+  radial-gradient(ellipse 40% 60% at 20% 0%, rgba(240, 195, 74, 0.22), transparent 70%),
+  radial-gradient(ellipse 40% 60% at 80% 0%, rgba(240, 195, 74, 0.22), transparent 70%),
+  radial-gradient(ellipse 70% 40% at 50% 100%, rgba(127, 176, 217, 0.18), transparent 70%),
+  var(--ink); }
+/* Dibujos: lunares y estrellas de colores sobre violeta. */
+body.ed-dibujos .room { background:
+  radial-gradient(circle at 15% 20%, rgba(255, 95, 174, 0.25) 0 6%, transparent 6.5%),
+  radial-gradient(circle at 85% 30%, rgba(111, 224, 196, 0.22) 0 8%, transparent 8.5%),
+  radial-gradient(circle at 70% 85%, rgba(255, 216, 77, 0.2) 0 7%, transparent 7.5%),
+  radial-gradient(circle, rgba(255, 255, 255, 0.07) 1.5px, transparent 2px) 0 0 / 28px 28px,
+  var(--ink); }
+/* Global: un mapa de meridianos. */
+body.ed-global .room { background:
+  repeating-radial-gradient(ellipse 60% 90% at 50% 50%, transparent 0 46px, rgba(95, 224, 191, 0.08) 46px 47px),
+  repeating-linear-gradient(to bottom, transparent 0 46px, rgba(95, 224, 191, 0.06) 46px 47px),
+  var(--ink); }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
-import type { CharacterId, Phase, Rank } from '@hdp/shared';
+import { EDITIONS, EDITION_BY_ID, type CharacterId, type Phase, type Rank } from '@hdp/shared';
+import { updateProfile, useProfile } from '../lib/profile';
 import { Character } from './Character';
 import { CHARACTERS, type Line } from '../lib/dialogue';
 import { onAchievement, type Achievement } from '../lib/achievements';
@@ -7,6 +8,7 @@ import { sfx } from '../lib/audio';
 
 // ── Logotipo ─────────────────────────────────────────────────
 export function Logo({ size = 'lg' }: { size?: 'lg' | 'sm' }) {
+  const edition = useProfile().settings.edition;
   return (
     <h1 className={`logo logo-${size}`} aria-label="Habitación del pánico">
       <span className="logo-top">HABITACIÓN</span>
@@ -17,7 +19,34 @@ export function Logo({ size = 'lg' }: { size?: 'lg' | 'sm' }) {
         P<span className="logo-a">Á</span>NICO
       </span>
       <span className="logo-drip" aria-hidden="true" />
+      {edition !== 'terror' && <span className="logo-edition">{EDITION_BY_ID[edition].name}</span>}
     </h1>
+  );
+}
+
+/** Selector de versión del juego: se guarda en el perfil y cambia desafío, clasificaciones, packs y tema. */
+export function EditionPicker() {
+  const edition = useProfile().settings.edition;
+  return (
+    <div className="edition-picker" role="group" aria-label="Versión del juego">
+      {EDITIONS.map((e) => (
+        <button
+          key={e.id}
+          type="button"
+          className={`edition-opt ${e.id === edition ? 'on' : ''}`}
+          aria-pressed={e.id === edition}
+          title={e.tagline}
+          onClick={() => {
+            sfx('click');
+            updateProfile((d) => {
+              d.settings.edition = e.id;
+            });
+          }}
+        >
+          <span aria-hidden="true">{e.icon}</span> {e.name}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -191,6 +220,8 @@ export function RankEmblem({ rank, size = 120 }: { rank: Rank; size?: number }) 
 // ── Iconos de packs ──────────────────────────────────────────
 const PACK_ICONS: Record<string, string> = {
   film: '🎞️', vhs: '📼', gamepad: '🎮', tv: '📺', dice: '🎲', book: '📚', mask: '🎭', claw: '🦴', spiral: '🌀', axe: '🪓', door: '🚪',
+  globe: '🌍', scroll: '📜', flask: '🧪', ball: '⚽', music: '🎵', clapper: '🎬', pan: '🍳', house: '🏠',
+  castle: '🏰', toy: '🧸', dragon: '🐉', banana: '🍌', web: '🕸️', crown: '👑', palette: '🎨',
 };
 export const packIcon = (icon: string) => PACK_ICONS[icon] ?? '🕯️';
 

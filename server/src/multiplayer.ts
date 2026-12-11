@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import {
+  asEdition,
   CHARACTER_IDS,
   DEFAULT_SKIN,
   isValidSkin,
@@ -9,6 +10,7 @@ import {
   SECONDS_PER_QUESTION,
   phaseForQuestion,
   type CharacterId,
+  type EditionId,
   type MultiPhase,
   type MultiPlayerState,
   type MultiSnapshot,
@@ -47,6 +49,7 @@ interface RoomRow {
   host_id: string;
   phase: MultiPhase;
   pack_id: string | null;
+  edition: EditionId;
   game: number;
   question_ids: string;
   idx: number;
@@ -89,8 +92,8 @@ function timeoutVerdict(q: QuestionRow | null, explanation: string, flag: string
   };
 }
 
-async function pickQuestions(packId: string | null): Promise<string[]> {
-  const pool = await activeQuestions(packId ?? undefined);
+async function pickQuestions(packId: string | null, edition: EditionId): Promise<string[]> {
+  const pool = await activeQuestions(packId ? { pack: packId } : { edition });
   if (packId) {
     return pool
       .map((q) => ({ q, r: Math.random() + q.difficulty }))
@@ -209,7 +212,7 @@ async function snapshot(code: string, you: string): Promise<MultiSnapshot> {
     you,
     game: room.game,
     serverNow: now,
-    room: { code, phase: room.phase, players: state, questionIndex: room.idx, total: ids.length || QUESTIONS_PER_RUN, packId: room.pack_id },
+    room: { code, phase: room.phase, players: state, questionIndex: room.idx, total: ids.length || QUESTIONS_PER_RUN, packId: room.pack_id, edition: asEdition(room.edition) },
   };
   if (room.phase === 'question' || room.phase === 'reveal') {
     const q = await getQuestion(ids[room.idx]!);
@@ -260,16 +263,19 @@ const route =
 multi.post('/rooms', rateLimit('room-create', 6, 6), route(async (req) => {
   if (!(await allow(`room-create-ip:${hashIp(clientIp(req))}`, 6, 6))) throw new HttpError(429, 'Has creado demasiadas habitaciones. Espera un poco.');
   const now = Date.now();
-  const packId = req.body?.packId
-    ? (await db.one<{ id: string }>('SELECT id FROM packs WHERE id = ? AND active = 1', String(req.body.packId)))?.id ?? null
-    : null;
+  const pack = req.body?.packId
+    ? await db.one<{ id: string; edition: string }>('SELECT id, edition FROM packs WHERE id = ? AND active = 1', String(req.body.packId))
+    : undefined;
+  const packId = pack?.id ?? null;
+  // Con pack, la versión es la del pack.
+  const edition = asEdition(pack?.edition ?? req.body?.edition);
   for (let attempt = 0; attempt < 8; attempt++) {
     let code = '';
     for (let i = 0; i < 5; i++) code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
     const created = await db.tx(async (t) => {
       const ok = await t.run(
-        'INSERT INTO mp_rooms (code, host_id, pack_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
-        code, req.playerId!, packId, now, now,
+        'INSERT INTO mp_rooms (code, host_id, pack_id, edition, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+        code, req.playerId!, packId, edition, now, now,
       );
       if (!ok) return false;
       const character = asCharacter(req.body?.character);
@@ -338,9 +344,8 @@ multi.post('/rooms/:code/pick', rateLimit('room-action', 40, 15), route(async (r
 }));
 
 multi.post('/rooms/:code/start', rateLimit('room-action', 40, 15), route(async (req, code) => {
-  const questionIds = await pickQuestions(
-    (await db.one<{ pack_id: string | null }>('SELECT pack_id FROM mp_rooms WHERE code = ?', code))?.pack_id ?? null,
-  );
+  const cfg = await db.one<{ pack_id: string | null; edition: EditionId }>('SELECT pack_id, edition FROM mp_rooms WHERE code = ?', code);
+  const questionIds = await pickQuestions(cfg?.pack_id ?? null, asEdition(cfg?.edition));
   await db.tx(async (t) => {
     const room = await t.one<RoomRow>('SELECT * FROM mp_rooms WHERE code = ? FOR UPDATE', code);
     if (!room) throw new HttpError(404, 'Esa habitación no existe.');

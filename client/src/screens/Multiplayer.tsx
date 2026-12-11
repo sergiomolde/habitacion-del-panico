@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CHARACTER_IDS,
+  EDITION_BY_ID,
   MAX_ANSWER_LENGTH,
   PHASES,
   QUESTION_TYPE_LABEL,
@@ -19,7 +20,7 @@ import {
 } from '@hdp/shared';
 import { Character } from '../components/Character';
 import { Room } from '../components/Room';
-import { Btn, ErrorBox, Loading, PhaseCard, Speech, TimerRing, TopBar, packIcon } from '../components/ui';
+import { Btn, EditionPicker, ErrorBox, Loading, PhaseCard, Speech, TimerRing, TopBar, packIcon } from '../components/ui';
 import { api, ApiError } from '../lib/api';
 import { CHARACTERS, eventForPoints, say, type Line } from '../lib/dialogue';
 import { recordMultiplayer } from '../lib/achievements';
@@ -52,6 +53,8 @@ export function Multiplayer({ go, code: initialCode }: { go: Go; code?: string }
   const [joinCode, setJoinCode] = useState(initialCode ?? '');
   const [packs, setPacks] = useState<Array<PackInfo & { questions: number }>>([]);
   const [packId, setPackId] = useState<string>('');
+  const edition = profile.settings.edition;
+  useEffect(() => setPackId(''), [edition]);
   const [line, setLine] = useState<Line | null>(null);
   const [copied, setCopied] = useState(false);
   const [transition, setTransition] = useState<Phase | null>(null);
@@ -222,7 +225,7 @@ export function Multiplayer({ go, code: initialCode }: { go: Go; code?: string }
   };
 
   useEffect(() => {
-    api.packs().then(setPacks).catch(() => undefined);
+    api.packs('global').then(setPacks).catch(() => undefined);
     const tick = window.setInterval(() => setNow(Date.now()), 150);
     return () => {
       leaving.current = true;
@@ -335,11 +338,12 @@ export function Multiplayer({ go, code: initialCode }: { go: Go; code?: string }
         <div className="multi-menu">
           <form className="card paper" onSubmit={create}>
             <h2 className="h3">Crear habitación</h2>
+            <EditionPicker />
             <label className="field">
               <span>Temática</span>
               <select value={packId} onChange={(e) => setPackId(e.target.value)}>
                 <option value="">Mezcla equilibrada</option>
-                {packs.filter((p) => p.questions >= 7).map((p) => (
+                {packs.filter((p) => p.questions >= 7 && (edition === 'global' || p.edition === edition)).map((p) => (
                   <option key={p.id} value={p.id}>
                     {packIcon(p.icon)} {p.name}
                   </option>
@@ -417,6 +421,7 @@ export function Multiplayer({ go, code: initialCode }: { go: Go; code?: string }
               <Btn variant="paper" onClick={() => void copyInvite()}>{copied ? 'Enlace copiado' : 'Invitar (copiar enlace)'}</Btn>
             </div>
             <p className="muted small">
+              {EDITION_BY_ID[room.edition].icon} {EDITION_BY_ID[room.edition].name} ·{' '}
               {room.packId ? `Temática: ${packs.find((p) => p.id === room.packId)?.name ?? room.packId}` : 'Temática: mezcla equilibrada'} · {room.players.length}/8
             </p>
             <ul className="lobby-players">

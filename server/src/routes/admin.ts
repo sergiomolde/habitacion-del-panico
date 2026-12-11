@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { normalizeAnswer, RARITY_BY_ID, todayKey, type RarityId } from '@hdp/shared';
+import { asEdition, EDITION_IDS, normalizeAnswer, RARITY_BY_ID, todayKey, type RarityId } from '@hdp/shared';
 import { db } from '../db.js';
-import { SEED_QUESTIONS } from '../data/questions.js';
+import { PACKS, SEED_QUESTIONS } from '../data/questions.js';
 import { config } from '../config.js';
 import { aiEnabled } from '../judge/index.js';
 import { estimateCostUsd } from '../judge/types.js';
@@ -194,6 +194,8 @@ const PackInput = z.object({
   icon: z.string().max(20).default('film'),
   active: z.boolean().default(true),
   sort: z.number().int().default(0),
+  // «global» no es una versión con packs propios: mezcla los de las demás.
+  edition: z.enum(EDITION_IDS.filter((e) => e !== 'global') as [string, ...string[]]).default('terror'),
 });
 
 admin.get('/packs', async (_req, res) => {
@@ -208,10 +210,12 @@ admin.put('/packs/:id', async (req, res) => {
   }
   const p = parsed.data;
   await db.run(
-    `INSERT INTO packs (id, name, description, icon, active, sort) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT (id) DO UPDATE SET name=excluded.name, description=excluded.description, icon=excluded.icon, active=excluded.active, sort=excluded.sort`,
-    p.id, p.name, p.description, p.icon, p.active ? 1 : 0, p.sort,
+    `INSERT INTO packs (id, name, description, icon, active, sort, edition) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET name=excluded.name, description=excluded.description, icon=excluded.icon, active=excluded.active,
+       sort=excluded.sort, edition=excluded.edition`,
+    p.id, p.name, p.description, p.icon, p.active ? 1 : 0, p.sort, p.edition,
   );
+  invalidateQuestions(); // la versión de las preguntas sale de su pack
   res.json({ ok: true });
 });
 
@@ -222,23 +226,26 @@ admin.delete('/packs/:id', async (req, res) => {
     res.status(409).json({ error: `El pack tiene ${n} preguntas. Muévelas o desactiva el pack.` });
     return;
   }
-  await db.run('DELETE FROM packs WHERE id = ?', id);
+  // Los de la semilla se desactivan: si se borrasen, volverían en el siguiente arranque.
+  if (PACKS.some((p) => p.id === id)) await db.run('UPDATE packs SET active = 0 WHERE id = ?', id);
+  else await db.run('DELETE FROM packs WHERE id = ?', id);
   res.json({ ok: true });
 });
 
 // ── Programación de desafíos diarios ─────────────────────────
-const dailyPlayed = async (date: string) =>
-  (await db.one<{ n: number }>("SELECT COUNT(*) AS n FROM runs WHERE date = ? AND mode = 'daily'", date))!.n;
+const dailyPlayed = async (date: string, edition: string) =>
+  (await db.one<{ n: number }>("SELECT COUNT(*) AS n FROM runs WHERE date = ? AND edition = ? AND mode = 'daily'", date, edition))!.n;
 
-admin.get('/schedule', async (_req, res) => {
+admin.get('/schedule', async (req, res) => {
+  const edition = asEdition(req.query.edition);
   const today = todayKey();
   const from = addDays(today, -7);
   const to = addDays(today, 14);
   const rows = await db.all<{ date: string; question_ids: string; created_by: string }>(
-    'SELECT date, question_ids, created_by FROM daily_schedule WHERE date BETWEEN ? AND ?', from, to,
+    'SELECT date, question_ids, created_by FROM daily_schedule WHERE edition = ? AND date BETWEEN ? AND ?', edition, from, to,
   );
   const played = await db.all<{ date: string; n: number }>(
-    "SELECT date, COUNT(*) AS n FROM runs WHERE mode = 'daily' AND date BETWEEN ? AND ? GROUP BY date", from, to,
+    "SELECT date, COUNT(*) AS n FROM runs WHERE mode = 'daily' AND edition = ? AND date BETWEEN ? AND ? GROUP BY date", edition, from, to,
   );
   const out = [];
   for (let i = -7; i <= 14; i++) {
@@ -256,12 +263,13 @@ admin.get('/schedule', async (_req, res) => {
 
 admin.put('/schedule/:date', async (req, res) => {
   const date = String(req.params.date);
+  const edition = asEdition(req.query.edition);
   const ids = z.array(z.string()).length(7).safeParse(req.body?.questionIds);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !ids.success) {
     res.status(400).json({ error: 'Se necesitan exactamente 7 preguntas y una fecha válida' });
     return;
   }
-  if ((await dailyPlayed(date)) > 0) {
+  if ((await dailyPlayed(date, edition)) > 0) {
     res.status(409).json({ error: 'Ese desafío ya tiene partidas: no se puede cambiar sin romper la clasificación.' });
     return;
   }
@@ -272,25 +280,26 @@ admin.put('/schedule/:date', async (req, res) => {
     return;
   }
   await db.run(
-    `INSERT INTO daily_schedule (date, question_ids, created_by, created_at) VALUES (?, ?, 'admin', ?)
-     ON CONFLICT (date) DO UPDATE SET question_ids = excluded.question_ids, created_by = 'admin', created_at = excluded.created_at`,
-    date, JSON.stringify(ids.data), Date.now(),
+    `INSERT INTO daily_schedule (edition, date, question_ids, created_by, created_at) VALUES (?, ?, ?, 'admin', ?)
+     ON CONFLICT (edition, date) DO UPDATE SET question_ids = excluded.question_ids, created_by = 'admin', created_at = excluded.created_at`,
+    edition, date, JSON.stringify(ids.data), Date.now(),
   );
   res.json({ ok: true });
 });
 
 admin.post('/schedule/:date/generate', async (req, res) => {
   const date = String(req.params.date);
+  const edition = asEdition(req.query.edition);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     res.status(400).json({ error: 'Fecha no válida' });
     return;
   }
-  if ((await dailyPlayed(date)) > 0) {
+  if ((await dailyPlayed(date, edition)) > 0) {
     res.status(409).json({ error: 'Ese desafío ya tiene partidas.' });
     return;
   }
-  await db.run('DELETE FROM daily_schedule WHERE date = ?', date);
-  res.json({ questionIds: await dailyQuestionIds(date) });
+  await db.run('DELETE FROM daily_schedule WHERE edition = ? AND date = ?', edition, date);
+  res.json({ questionIds: await dailyQuestionIds(date, edition) });
 });
 
 // ── Evaluaciones de la IA ────────────────────────────────────

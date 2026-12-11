@@ -14,7 +14,7 @@ import { SERVER_ROOT } from './config.js';
 // ─────────────────────────────────────────────────────────────
 
 /** Última migración que necesita este código. Un test comprueba que coincide con los ficheros. */
-export const LATEST_MIGRATION = 3;
+export const LATEST_MIGRATION = 4;
 
 export interface Migration {
   version: number;

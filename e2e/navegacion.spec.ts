@@ -37,3 +37,18 @@ test('la bienvenida es accesible y crea el perfil', async ({ page }) => {
   await expectAccessible(page, 'bienvenida');
   expect(errors).toEqual([]);
 });
+
+for (const [edition, name] of [['clasica', 'Clásica'], ['dibujos', 'Dibujos animados'], ['global', 'Global']] as const) {
+  test(`versión ${name}: se elige en la portada, cambia el tema y los packs, y es accesible`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await enter(page, '/');
+    await page.getByRole('group', { name: 'Versión del juego' }).getByRole('button', { name: new RegExp(name) }).click();
+    await expect(page.locator('body')).toHaveClass(new RegExp(`ed-${edition}`));
+    await page.waitForTimeout(400);
+    await expectAccessible(page, `portada ${edition}`);
+    await page.goto('/#/packs');
+    await expect(page.getByRole('button', { name: new RegExp(name), pressed: true })).toBeVisible();
+    await expectAccessible(page, `packs ${edition}`);
+    expect(errors).toEqual([]);
+  });
+}

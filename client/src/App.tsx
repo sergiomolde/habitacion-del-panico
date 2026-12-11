@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CharacterId, RunSummary } from '@hdp/shared';
+import { EDITION_BY_ID, type CharacterId, type RunSummary } from '@hdp/shared';
 import { AchievementToasts, Btn } from './components/ui';
 import { Game } from './screens/Game';
 import { Results } from './screens/Results';
@@ -37,7 +37,7 @@ export function App() {
     window.addEventListener('hashchange', onHash);
     api.config().then(setConfig).catch(() => undefined);
     api
-      .packs()
+      .packs('global')
       .then((ps) => setPackNames(Object.fromEntries(ps.map((p) => [p.id, p.name]))))
       .catch(() => undefined);
     const unlock = () => unlockAudio();
@@ -53,6 +53,8 @@ export function App() {
     b.toggle('high-contrast', profile.settings.highContrast);
     b.remove('vhs-0', 'vhs-1', 'vhs-2');
     b.add(`vhs-${profile.settings.vhs}`);
+    b.remove('ed-terror', 'ed-clasica', 'ed-dibujos', 'ed-global');
+    b.add(`ed-${profile.settings.edition}`);
     document.documentElement.style.setProperty('--text-scale', String((profile.settings.textSize ?? 100) / 100));
   }, [profile.settings]);
 
@@ -94,6 +96,7 @@ export function App() {
     );
 
   const parts = path.split('/').filter(Boolean);
+  const edIcon = EDITION_BY_ID[profile.settings.edition].icon;
   let screen: React.ReactNode;
 
   const onFinished = (from: string, packName?: string) => (summary: RunSummary, character: CharacterId) => {
@@ -105,9 +108,9 @@ export function App() {
     case 'play': {
       const mode = parts[1];
       if (mode === 'daily')
-        screen = <Game key={`d${playKey}`} mode="daily" title={`Desafío #${config?.challengeNumber ?? ''}`} onExit={() => go('/')} onFinished={onFinished(path)} />;
+        screen = <Game key={`d${playKey}`} mode="daily" title={`${edIcon} Desafío #${config?.challengeNumber ?? ''}`} onExit={() => go('/')} onFinished={onFinished(path)} />;
       else if (mode === 'endless')
-        screen = <Game key={`e${playKey}`} mode="endless" title="Noche sin fin" onExit={() => go('/')} onFinished={onFinished(path)} />;
+        screen = <Game key={`e${playKey}`} mode="endless" title={`${edIcon} Noche sin fin`} onExit={() => go('/')} onFinished={onFinished(path)} />;
       else if (mode === 'pack' && parts[2])
         screen = <Game key={`p${parts[2]}${playKey}`} mode="pack" packId={parts[2]} title={packNames[parts[2]] ?? 'Especialización'} onExit={() => go('/packs')} onFinished={onFinished(path, packNames[parts[2]])} />;
       else if (mode === 'archive' && parts[2])

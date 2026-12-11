@@ -44,6 +44,17 @@ describe('partidas con autoridad del servidor', () => {
     await expect(startRun(p, 'daily', 'sergio', {})).rejects.toThrow(/Ya has jugado/);
   });
 
+  it('la diaria de una versión no bloquea la de otra, y el pack fija su versión', async () => {
+    const p = await newPlayer();
+    const run = await startRun(p, 'daily', 'sergio', { edition: 'terror' });
+    await db.run('UPDATE runs SET finished = 1 WHERE id = ?', run.runId);
+    const other = await startRun(p, 'daily', 'sergio', { edition: 'clasica' });
+    expect(other.edition).toBe('clasica');
+    expect(other.runId).not.toBe(run.runId);
+    const pack = await startRun(p, 'pack', 'sergio', { packId: 'db-pixar', edition: 'terror' });
+    expect(pack.edition).toBe('dibujos');
+  });
+
   it('recargar no reinicia el reloj: devuelve el mismo plazo', async () => {
     const p = await newPlayer();
     const run = await startRun(p, 'endless', 'nybu', {});

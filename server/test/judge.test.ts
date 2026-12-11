@@ -6,7 +6,7 @@ import type { QuestionRow } from '../src/game/questionsRepo.js';
 
 const objective: QuestionRow = {
   id: 't1', text: 'Nombra un villano de película de terror', type: 'objetiva', pack: 'villanos', difficulty: 1, notes: '',
-  obvious: ['freddy krueger'], accepted: ['freddy krueger|freddy#1', 'pinhead#3', 'el hombre de hojalata ensangrentado|hojalata#4'], active: true,
+  obvious: ['freddy krueger'], accepted: ['freddy krueger|freddy#1', 'pinhead#3', 'el hombre de hojalata ensangrentado|hojalata#4'], active: true, edition: 'terror',
 };
 const creative: QuestionRow = { ...objective, id: 't2', type: 'creativa', obvious: ['debajo de la cama', 'en el armario'], accepted: [] };
 
