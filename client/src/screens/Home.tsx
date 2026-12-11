@@ -56,6 +56,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 type="button"
                 key={c}
                 className={`pick-char ${pick === c ? 'on' : ''}`}
+                data-speaker={c}
                 style={{ ['--accent' as string]: CHARACTERS[c].accent }}
                 onClick={() => choose(c)}
                 aria-pressed={pick === c}
@@ -139,6 +140,7 @@ export function Home({ go, config }: { go: Go; config: ServerConfig | null }) {
             <button
               key={c}
               className={`cast-member ${c === fav ? 'fav' : ''}`}
+              data-speaker={c}
               onClick={() => pokeCharacter(c)}
               aria-label={`${CHARACTERS[c].name}: ${CHARACTERS[c].role}`}
               style={{ ['--accent' as string]: CHARACTERS[c].accent }}

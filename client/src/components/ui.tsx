@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import type { CharacterId, Phase, Rank } from '@hdp/shared';
 import { Character } from './Character';
 import { CHARACTERS, type Line } from '../lib/dialogue';
@@ -81,9 +81,32 @@ export function Speech({ line, chorus, compact }: { line: Line | null; chorus?: 
     }, 18);
     return () => window.clearInterval(id);
   }, [line]);
+  // En los bocadillos compactos la flecha apunta a quien habla (elemento con data-speaker en la misma pantalla).
+  const bubble = useRef<HTMLDivElement>(null);
+  const speaker = line?.character;
+  useLayoutEffect(() => {
+    const el = bubble.current;
+    if (!compact || !el || !speaker) return;
+    const place = () => {
+      const target = el.closest('.screen')?.querySelector(`[data-speaker="${speaker}"]`);
+      if (!target) return el.style.removeProperty('--arrow-x');
+      const b = el.getBoundingClientRect();
+      const t = target.getBoundingClientRect();
+      const x = Math.min(b.width - 18, Math.max(18, t.left + t.width / 2 - b.left));
+      el.style.setProperty('--arrow-x', `${x}px`);
+    };
+    // El bocadillo crece mientras se escribe el texto (y está centrado): recolocar al cambiar de tamaño.
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    window.addEventListener('resize', place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, [compact, speaker]);
   if (!line) return null;
   return (
-    <div className={`speech ${compact ? 'compact' : ''}`}>
+    <div className={`speech ${compact ? 'compact' : ''}`} ref={bubble}>
       <p className="sr-only" aria-live="polite">{`${CHARACTERS[line.character].name}: ${line.text}`}</p>
       <span className="speech-name" style={{ '--accent': CHARACTERS[line.character].accent } as CSSProperties} aria-hidden="true">
         {CHARACTERS[line.character].name}

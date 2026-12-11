@@ -263,7 +263,7 @@ textarea { resize: vertical; font-family: var(--f-ui); }
 .speech-name { display: block; font-family: var(--f-vhs); letter-spacing: 0.12em; font-size: 1rem; color: color-mix(in srgb, var(--accent, var(--paper)) 60%, #ece6d9); }
 .speech-chorus { margin-top: 0.4rem !important; font-size: 0.86rem; color: var(--gray-2); border-top: 1px dashed var(--line); padding-top: 0.35rem; }
 .speech.compact { max-width: 520px; margin: 0 auto; text-align: center; }
-.speech.compact::after { left: 50%; right: auto; bottom: auto; top: -8px; transform: rotate(225deg); margin-left: -7px; }
+.speech.compact::after { left: var(--arrow-x, 50%); right: auto; bottom: auto; top: -8px; transform: rotate(225deg); margin-left: -7px; transition: left 0.25s ease; }
 .companion { position: fixed; right: max(12px, 2vw); bottom: 0; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; pointer-events: none; }
 .companion .speech { pointer-events: auto; margin-bottom: 0.2rem; }
 
