@@ -1,0 +1,13 @@
+node_modules/
+dist/
+# Solo la carpeta de datos de ejecución de la raíz (NO server/src/data, que contiene las preguntas)
+/data/
+*.sqlite
+*.sqlite-*
+.env
+.tmp/
+.netlify/
+# Artefactos de pruebas y entregables locales
+test-results/
+playwright-report/
+*.zip

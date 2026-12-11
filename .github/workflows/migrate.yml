@@ -1,0 +1,37 @@
+name: Migraciones de la base de datos
+
+# Aplica las migraciones pendientes de server/sql/migrations a producción.
+# Necesita el secreto MIGRATION_DATABASE_URL (conexión del propietario del esquema, no la de hdp_app).
+on:
+  push:
+    branches: [main]
+    paths: ['server/sql/migrations/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Estado y aplicación
+        run: |
+          if [ -z "$MIGRATION_DATABASE_URL" ]; then
+            echo "::warning::Falta el secreto MIGRATION_DATABASE_URL; no se aplica nada."
+            exit 0
+          fi
+          npm run db:migrate -- --status
+          npm run db:migrate

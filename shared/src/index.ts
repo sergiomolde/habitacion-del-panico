@@ -1,0 +1,337 @@
+// ─────────────────────────────────────────────────────────────
+// HABITACIÓN DEL PÁNICO · Dominio compartido cliente/servidor
+// ─────────────────────────────────────────────────────────────
+
+export const QUESTIONS_PER_RUN = 7;
+export const SECONDS_PER_QUESTION = 25;
+/** Margen de red aceptado por el servidor (ms) sobre los 25 s. */
+export const NETWORK_GRACE_MS = 2500;
+export const MAX_ANSWER_LENGTH = 80;
+export const ENDLESS_LIVES = 3;
+/** Día 1 del desafío diario (para numerar «DESAFÍO DIARIO #N»). */
+export const LAUNCH_DATE = '2026-08-04';
+
+// ── Tipos de pregunta ────────────────────────────────────────
+export type QuestionType = 'objetiva' | 'creativa' | 'hipotetica' | 'absurda';
+
+export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
+  objetiva: 'Conocimiento',
+  creativa: 'Creatividad',
+  hipotetica: 'Hipótesis',
+  absurda: 'Humor absurdo',
+};
+
+export interface PackInfo {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+}
+
+export interface QuestionPublic {
+  id: string;
+  text: string;
+  type: QuestionType;
+  pack: string;
+  difficulty: 1 | 2 | 3;
+}
+
+// ── Categorías de rareza ─────────────────────────────────────
+export type RarityId =
+  | 'victima'
+  | 'sospechoso'
+  | 'superviviente'
+  | 'expediente'
+  | 'fuera'
+  | 'habitante';
+
+export interface RarityTier {
+  id: RarityId;
+  name: string;
+  points: number;
+  tier: number; // 1..6
+  color: string;
+}
+
+export const RARITY_TIERS: RarityTier[] = [
+  { id: 'victima', name: 'Víctima fácil', points: 10, tier: 1, color: '#8a8580' },
+  { id: 'sospechoso', name: 'Sospechoso habitual', points: 15, tier: 2, color: '#b8ad9e' },
+  { id: 'superviviente', name: 'Superviviente', points: 30, tier: 3, color: '#d9c9a3' },
+  { id: 'expediente', name: 'Expediente secreto', points: 60, tier: 4, color: '#7fa7a0' },
+  { id: 'fuera', name: 'Fuera de la realidad', points: 85, tier: 5, color: '#a58bd1' },
+  { id: 'habitante', name: 'Habitante de la habitación', points: 100, tier: 6, color: '#c8312f' },
+];
+
+export const RARITY_BY_ID: Record<RarityId, RarityTier> = Object.fromEntries(
+  RARITY_TIERS.map((t) => [t.id, t]),
+) as Record<RarityId, RarityTier>;
+
+export function rarityByTier(tier: number): RarityTier {
+  const t = Math.max(1, Math.min(6, Math.round(tier)));
+  return RARITY_TIERS[t - 1]!;
+}
+
+// ── Rangos ───────────────────────────────────────────────────
+export interface Rank {
+  id: string;
+  name: string;
+  min: number;
+  max: number;
+  tagline: string;
+  color: string;
+  glyph: string; // nombre del emblema SVG en el cliente
+}
+
+export const RANKS: Rank[] = [
+  { id: 'r0', name: 'Primera víctima', min: 0, max: 99, tagline: 'Muriste antes de los créditos iniciales.', color: '#7c7670', glyph: 'tombstone' },
+  { id: 'r1', name: 'Superviviente ocasional', min: 100, max: 199, tagline: 'Saliste vivo. Por los pelos.', color: '#a89f92', glyph: 'candle' },
+  { id: 'r2', name: 'Investigador paranormal', min: 200, max: 299, tagline: 'Tu grabadora capta psicofonías.', color: '#c9b98f', glyph: 'recorder' },
+  { id: 'r3', name: 'Cazafantasmas', min: 300, max: 399, tagline: 'Los espíritus empiezan a respetarte.', color: '#8fb3a9', glyph: 'trap' },
+  { id: 'r4', name: 'Experto en terror', min: 400, max: 499, tagline: 'Gritas a los protagonistas desde el sofá con razón.', color: '#86a0c9', glyph: 'eye' },
+  { id: 'r5', name: 'Habitante del más allá', min: 500, max: 599, tagline: 'Ya no está claro de qué lado de la pantalla estás.', color: '#a58bd1', glyph: 'ghost' },
+  { id: 'r6', name: 'Maestro del pánico', min: 600, max: 699, tagline: 'Las pesadillas te piden permiso.', color: '#d06a4c', glyph: 'mask' },
+  { id: 'r7', name: 'Dueño de la habitación', min: 700, max: 700, tagline: 'La habitación ahora te pertenece. O tú a ella.', color: '#c8312f', glyph: 'key' },
+];
+
+export function rankFor(score: number): Rank {
+  const s = Math.max(0, Math.min(700, score));
+  return RANKS.find((r) => s >= r.min && s <= r.max) ?? RANKS[0]!;
+}
+
+// ── Fases / estancias ────────────────────────────────────────
+export interface Phase {
+  index: number; // 1..7
+  id: string;
+  name: string;
+  subtitle: string;
+}
+
+export const PHASES: Phase[] = [
+  { index: 1, id: 'habitacion', name: 'La habitación', subtitle: 'Todo parece normal. Demasiado normal.' },
+  { index: 2, id: 'hotel', name: 'El hotel', subtitle: 'Planta tercera. Nadie ha pedido servicio de habitaciones.' },
+  { index: 3, id: 'sotano', name: 'El sótano', subtitle: 'La bombilla solo aguanta un rato más.' },
+  { index: 4, id: 'interrogatorio', name: 'La sala de interrogatorios', subtitle: 'Alguien te observa tras el espejo.' },
+  { index: 5, id: 'casa', name: 'La casa maldita', subtitle: 'La mecedora se mueve sola.' },
+  { index: 6, id: 'pesadilla', name: 'La pesadilla', subtitle: 'No te duermas. Sobre todo, no te duermas.' },
+  { index: 7, id: 'panico', name: 'La habitación del pánico', subtitle: 'El corazón de todo. La puerta se ha cerrado.' },
+];
+
+export function phaseForQuestion(index0: number, total = QUESTIONS_PER_RUN): Phase {
+  if (total === QUESTIONS_PER_RUN) return PHASES[Math.min(6, index0)]!;
+  // Noche sin fin: tres preguntas por estancia, luego se queda en el pánico
+  return PHASES[Math.min(6, Math.floor(index0 / 3))]!;
+}
+
+// ── Personajes ───────────────────────────────────────────────
+export type CharacterId = 'roberto' | 'natalia' | 'sergio' | 'nybu' | 'eric';
+export const CHARACTER_IDS: CharacterId[] = ['roberto', 'natalia', 'sergio', 'nybu', 'eric'];
+
+// ── Aspectos (skins) ─────────────────────────────────────────
+/** Aspecto por defecto de cada personaje. */
+export const DEFAULT_SKIN = 'clasico';
+
+export interface SkinInfo {
+  id: string;
+  character: CharacterId;
+  name: string;
+  description: string;
+}
+
+export const SKINS: SkinInfo[] = [
+  { id: 'clasico', character: 'roberto', name: 'Clásico', description: 'Uniforme de policía, placa y emisora. El tipo duro de siempre.' },
+  { id: 'gamer', character: 'roberto', name: 'Gamer', description: 'Auriculares con luces, sudadera RGB y ojeras de «una partida más».' },
+  { id: 'futbolista', character: 'roberto', name: 'Futbolista terrorífico', description: 'Dorsal 13, camiseta hecha jirones y un balón que te mira.' },
+
+  { id: 'clasico', character: 'natalia', name: 'Clásica', description: 'Rizos, camiseta gamer y la consola siempre en la mano.' },
+  { id: 'nebelung', character: 'natalia', name: 'Gata Nebelung', description: 'Disfraz de gata Nebelung: pelaje gris azulado, larguísimo y sedoso.' },
+  { id: 'vigilante', character: 'natalia', name: 'Vigilante terrorífica', description: 'Turno de noche en el edificio vacío. La linterna parpadea.' },
+
+  { id: 'clasico', character: 'sergio', name: 'Clásico', description: 'Gafas, sudadera y código. El informático del grupo.' },
+  { id: 'podenco', character: 'sergio', name: 'Perro podenco × chihuahua', description: 'Disfraz de cruce de podenco y chihuahua: orejas enormes, temblor incluido.' },
+  { id: 'gnomo', character: 'sergio', name: 'Gnomo terrorífico', description: 'Gorro rojo, barba manchada y un hacha diminuta. No le des la espalda.' },
+
+  { id: 'clasico', character: 'nybu', name: 'Clásica', description: 'Moño, jersey con corazón y aire inocente.' },
+  { id: 'gryffindor', character: 'nybu', name: 'Disfraz de Gryffindor', description: 'Túnica de escuela de magia, bufanda escarlata y dorada, y varita.' },
+  { id: 'mimo', character: 'nybu', name: 'Mimo terrorífico', description: 'Cara blanca, sonrisa cosida y un silencio que da miedo.' },
+
+  { id: 'clasico', character: 'eric', name: 'Clásico', description: 'Gorra, canas y biberón. No preguntes por el biberón.' },
+  { id: 'cocker', character: 'eric', name: 'Cocker spaniel negro', description: 'Disfraz de cocker spaniel negro con orejas largas y onduladas.' },
+  { id: 'banano', character: 'eric', name: 'Banano terrorífico', description: 'Un plátano maduro… demasiado maduro. Las manchas se mueven.' },
+];
+
+export function skinsFor(character: CharacterId): SkinInfo[] {
+  return SKINS.filter((s) => s.character === character);
+}
+
+export function isValidSkin(character: CharacterId, skin: unknown): skin is string {
+  return typeof skin === 'string' && SKINS.some((s) => s.character === character && s.id === skin);
+}
+
+export type Expression =
+  | 'normal'
+  | 'pensativo'
+  | 'asustado'
+  | 'sorprendido'
+  | 'feliz'
+  | 'triste'
+  | 'celebrando';
+
+// ── Evaluación ───────────────────────────────────────────────
+export type JudgeSource = 'ia' | 'cache' | 'local';
+
+export interface Verdict {
+  isValid: boolean;
+  answerType: QuestionType;
+  canonical: string;
+  rarity: RarityId;
+  points: number;
+  originality: number; // 0..100
+  explanation: string;
+  flags: string[]; // 'ofensiva' | 'fuera_de_tema' | 'vacia' | 'manipulacion' | 'no_verificada' | 'rara'
+  source: JudgeSource;
+  /** Cuántas personas dieron la misma respuesta (solo informativo). */
+  sameAnswers?: number;
+  /** Total de respuestas a esta pregunta en este contexto. */
+  totalAnswers?: number;
+  evaluationId?: number;
+  timedOut?: boolean;
+}
+
+// ── Modos ────────────────────────────────────────────────────
+export type GameMode = 'daily' | 'endless' | 'archive' | 'pack' | 'multi';
+
+export interface RunStartResponse {
+  runId: string;
+  mode: GameMode;
+  total: number | null; // null = infinito
+  lives: number | null;
+  challengeNumber?: number;
+  date?: string;
+  packId?: string;
+  ranked: boolean;
+}
+
+export interface ServedQuestion {
+  index: number;
+  question: QuestionPublic;
+  deadline: number; // epoch ms del servidor
+  serverNow: number;
+  phase: Phase;
+}
+
+export interface AnswerResponse {
+  verdict: Verdict;
+  score: number;
+  lives: number | null;
+  finished: boolean;
+}
+
+export interface RunAnswerSummary {
+  index: number;
+  question: string;
+  answer: string;
+  verdict: Verdict;
+}
+
+export interface RunSummary {
+  runId: string;
+  mode: GameMode;
+  score: number;
+  answers: RunAnswerSummary[];
+  ranked: boolean;
+  date?: string;
+  challengeNumber?: number;
+  packId?: string;
+  position?: number | null;
+  totalPlayers?: number;
+}
+
+export interface LeaderboardEntry {
+  name: string;
+  character: CharacterId;
+  score: number;
+  isYou?: boolean;
+}
+
+// ── Multijugador (sincronización por sondeo HTTP) ────────────
+export interface MultiPlayerState {
+  id: string;
+  name: string;
+  character: CharacterId;
+  skin: string;
+  score: number;
+  connected: boolean;
+  answered: boolean;
+  isHost: boolean;
+}
+
+export type MultiPhase = 'lobby' | 'question' | 'reveal' | 'final';
+
+export interface MultiRoomState {
+  code: string;
+  phase: MultiPhase;
+  players: MultiPlayerState[];
+  questionIndex: number;
+  total: number;
+  packId: string | null;
+}
+
+export interface RevealRow {
+  playerId: string;
+  name: string;
+  character: CharacterId;
+  skin: string;
+  answer: string;
+  verdict: Verdict;
+}
+
+export type ServerMsg =
+  | { t: 'joined'; you: string; room: MultiRoomState }
+  | { t: 'room'; room: MultiRoomState }
+  | { t: 'question'; index: number; question: QuestionPublic; deadline: number; serverNow: number; phase: Phase }
+  | { t: 'verdict'; index: number; verdict: Verdict }
+  | { t: 'reveal'; index: number; rows: RevealRow[]; nextAt: number; serverNow: number }
+  | { t: 'final'; standings: MultiPlayerState[] }
+  | { t: 'error'; message: string };
+
+/** Instantánea que devuelve el servidor en cada sondeo o acción del multijugador. */
+export interface MultiSnapshot {
+  you: string;
+  /** Número de partida dentro de la sala (cambia con «otra partida»). */
+  game: number;
+  room: MultiRoomState;
+  serverNow: number;
+  question?: { index: number; question: QuestionPublic; deadline: number; phase: Phase };
+  myVerdict?: { index: number; verdict: Verdict };
+  reveal?: { index: number; rows: RevealRow[]; nextAt: number };
+  final?: { standings: MultiPlayerState[] };
+}
+
+// ── Utilidades ───────────────────────────────────────────────
+export function normalizeAnswer(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9ñ\s]/g, ' ')
+    .replace(/\b(el|la|los|las|un|una|unos|unas|en|de|del|al|a|mi|tu|su)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function challengeNumberFor(date: string): number {
+  const d0 = Date.parse(LAUNCH_DATE + 'T00:00:00Z');
+  const d1 = Date.parse(date + 'T00:00:00Z');
+  return Math.floor((d1 - d0) / 86_400_000) + 1;
+}
+
+/** Fecha del desafío en horario de Madrid (el reinicio diario es a medianoche peninsular). */
+export function todayKey(now = new Date()): string {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return fmt.format(now);
+}
