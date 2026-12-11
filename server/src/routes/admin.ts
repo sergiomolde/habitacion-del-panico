@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { RARITY_BY_ID, todayKey, type RarityId } from '@hdp/shared';
+import { normalizeAnswer, RARITY_BY_ID, todayKey, type RarityId } from '@hdp/shared';
 import { db } from '../db.js';
 import { SEED_QUESTIONS } from '../data/questions.js';
 import { config } from '../config.js';
@@ -362,8 +362,54 @@ admin.get('/appeals', async (req, res) => {
 admin.patch('/appeals/:id', async (req, res) => {
   const status = ['aceptado', 'rechazado', 'pendiente'].includes(req.body?.status) ? req.body.status : 'rechazado';
   const id = Number(req.params.id);
-  if (Number.isInteger(id)) await db.run('UPDATE appeals SET status = ? WHERE id = ?', status, id);
-  res.json({ ok: true });
+  const rarity = typeof req.body?.rarity === 'string' && req.body.rarity in RARITY_BY_ID ? (req.body.rarity as RarityId) : null;
+  if (!Number.isInteger(id)) {
+    res.status(404).json({ error: 'No existe' });
+    return;
+  }
+  if (status !== 'aceptado' || !rarity) {
+    await db.run('UPDATE appeals SET status = ? WHERE id = ?', status, id);
+    res.json({ ok: true });
+    return;
+  }
+  // Aceptar con categoría: corrige el veredicto para el futuro y paga la diferencia en esa partida.
+  const result = await db.tx(async (t) => {
+    const a = await t.one<{ run_id: string; idx: number; question_id: string; answer: string }>(
+      'SELECT run_id, idx, question_id, answer FROM appeals WHERE id = ?', id,
+    );
+    if (!a) return null;
+    const qt = (await t.one<{ type: Judgment['questionType'] }>('SELECT type FROM questions WHERE id = ?', a.question_id))?.type ?? 'creativa';
+    const r = RARITY_BY_ID[rarity];
+    const norm = normalizeAnswer(a.answer) || a.answer.toLowerCase();
+    const explanation = 'El jurado humano ha revisado esta respuesta y la da por buena.';
+    const j: Judgment = {
+      questionType: qt, isValid: true, invalidReason: '', canonical: norm.slice(0, 60),
+      originality: Math.min(100, r.tier * 17), rarity, explanation, weird: false,
+    };
+    const now = Date.now();
+    const ev = await t.one<{ id: number }>(
+      `INSERT INTO evaluations (question_id, norm_answer, sample_answer, result, source, model, override, flagged, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'manual', NULL, 1, 0, ?, ?)
+       ON CONFLICT (question_id, norm_answer) DO UPDATE SET result = excluded.result, override = 1, flagged = 0, updated_at = excluded.updated_at
+       RETURNING id`,
+      a.question_id, norm, a.answer, JSON.stringify(j), now, now,
+    );
+    const ans = await t.one<{ verdict: string; points: number }>('SELECT verdict, points FROM run_answers WHERE run_id = ? AND idx = ? FOR UPDATE', a.run_id, a.idx);
+    let delta = 0;
+    if (ans) {
+      delta = r.points - ans.points;
+      const v = { ...JSON.parse(ans.verdict), isValid: true, rarity, points: r.points, flags: [], explanation, evaluationId: ev?.id };
+      await t.run('UPDATE run_answers SET verdict = ?, points = ? WHERE run_id = ? AND idx = ?', JSON.stringify(v), r.points, a.run_id, a.idx);
+      await t.run('UPDATE runs SET score = score + ? WHERE id = ?', delta, a.run_id);
+    }
+    await t.run('UPDATE appeals SET status = ?, evaluation_id = ? WHERE id = ?', 'aceptado', ev?.id ?? null, id);
+    return { delta };
+  });
+  if (!result) {
+    res.status(404).json({ error: 'No existe' });
+    return;
+  }
+  res.json({ ok: true, ...result });
 });
 
 // ── Jugadores ────────────────────────────────────────────────

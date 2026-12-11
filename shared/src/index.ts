@@ -55,8 +55,8 @@ export interface RarityTier {
 
 export const RARITY_TIERS: RarityTier[] = [
   { id: 'victima', name: 'Víctima fácil', points: 10, tier: 1, color: '#8a8580' },
-  { id: 'sospechoso', name: 'Sospechoso habitual', points: 15, tier: 2, color: '#b8ad9e' },
-  { id: 'superviviente', name: 'Superviviente', points: 30, tier: 3, color: '#d9c9a3' },
+  { id: 'sospechoso', name: 'Sospechoso habitual', points: 20, tier: 2, color: '#b8ad9e' },
+  { id: 'superviviente', name: 'Superviviente', points: 40, tier: 3, color: '#d9c9a3' },
   { id: 'expediente', name: 'Expediente secreto', points: 60, tier: 4, color: '#7fa7a0' },
   { id: 'fuera', name: 'Fuera de la realidad', points: 85, tier: 5, color: '#a58bd1' },
   { id: 'habitante', name: 'Habitante de la habitación', points: 100, tier: 6, color: '#c8312f' },

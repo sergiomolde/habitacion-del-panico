@@ -73,7 +73,7 @@ el modelo. Al arrancar, el servidor indica en consola si usa `IA` o `LOCAL`.
 Define `ADMIN_PASSWORD` y entra en `#/admin` (también enlazado desde Ajustes). Sesión firmada de 12 h, comparación de
 contraseña en tiempo constante y límite de intentos. Permite: crear/editar/desactivar preguntas, clasificarlas y
 asignarlas a packs, gestionar packs, programar los desafíos diarios (o regenerarlos), revisar y corregir veredictos de la
-IA (respuestas marcadas, rechazadas, rarezas máximas), atender recursos de jugadores, bloquear/renombrar jugadores y ver
+IA (respuestas marcadas, rechazadas, rarezas máximas), atender recursos de jugadores (al aceptarlos se elige la categoría y se pagan los puntos en esa partida), bloquear/renombrar jugadores y ver
 estadísticas de uso, coste y latencia del jurado.
 
 ## Qué incluye
@@ -228,7 +228,7 @@ resolverían y la arquitectura está preparada para ello.
 
 ## Verificado
 
-- `npm test`: 36 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
+- `npm test`: 38 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
   expresiones renderizados como en la tarjeta para compartir, migración del perfil guardado) en **Node 22.23 y Node 20.20**: carga completa de la semilla (160 preguntas, 11 packs; las que falten se añaden al arrancar),
   limitador compartido, filtro previo, juez local, mezcla de rareza, selección diaria en 200 semillas, partidas
   completas, duplicados concurrentes, reloj, tiempo agotado, aislamiento entre jugadores, y una sala multijugador

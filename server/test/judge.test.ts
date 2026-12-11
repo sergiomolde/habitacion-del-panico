@@ -48,6 +48,9 @@ describe('juez local', () => {
     expect(localJudge(creative, 'En el armario').rarity).toBe('victima');
     expect(localJudge(creative, 'En el frigorífico').rarity).toBe('superviviente');
   });
+  it('premia las respuestas elaboradas aunque no haya IA', () => {
+    expect(localJudge(creative, 'Dentro del congelador con los helados de turrón').rarity).toBe('expediente');
+  });
 });
 
 describe('normalización y comparación', () => {

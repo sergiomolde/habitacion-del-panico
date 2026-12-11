@@ -570,8 +570,9 @@ interface AppealRow { id: number; evaluation_id: number | null; player_name: str
 function Appeals() {
   const [status, setStatus] = useState('pendiente');
   const { data, error, reload } = useAdmin<AppealRow[]>(`/appeals?status=${status}`);
+  const [pick, setPick] = useState<Record<number, RarityId>>({});
   async function resolve(a: AppealRow, s: 'aceptado' | 'rechazado') {
-    await adminApi.call(`/appeals/${a.id}`, 'PATCH', { status: s });
+    await adminApi.call(`/appeals/${a.id}`, 'PATCH', s === 'aceptado' ? { status: s, rarity: pick[a.id] ?? 'superviviente' } : { status: s });
     reload();
   }
   return (
@@ -584,8 +585,8 @@ function Appeals() {
         </select>
       </div>
       <p className="muted small">
-        Aceptar un recurso solo lo archiva: para cambiar la puntuación futura de esa respuesta, corrige el veredicto en
-        «Evaluaciones IA» (las partidas ya jugadas no se reescriben).
+        Al aceptar un recurso eliges su categoría: el jugador recibe la diferencia de puntos en esa partida y la corrección
+        queda en «Evaluaciones IA» (filtro «Corregidas a mano») para quien responda lo mismo después.
       </p>
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!data && !error && <Loading />}
@@ -596,12 +597,13 @@ function Appeals() {
             <p className="muted small">{a.question}</p>
             <p><strong>«{a.answer}»</strong> — {a.player_name ?? 'anónimo'} · {new Date(a.created_at).toLocaleString('es-ES')}</p>
             {a.comment && <p className="small">{a.comment}</p>}
-            {status === 'pendiente' && (
-              <div className="row">
-                <Btn variant="paper" onClick={() => void resolve(a, 'aceptado')}>Aceptar</Btn>
-                <Btn variant="ghost" onClick={() => void resolve(a, 'rechazado')}>Rechazar</Btn>
-              </div>
-            )}
+            <div className="row wrap">
+              <select aria-label="Categoría al aceptar" value={pick[a.id] ?? 'superviviente'} onChange={(ev) => setPick({ ...pick, [a.id]: ev.target.value as RarityId })}>
+                {RARITY_TIERS.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.points})</option>)}
+              </select>
+              <Btn variant="paper" onClick={() => void resolve(a, 'aceptado')}>{status === 'aceptado' ? 'Cambiar categoría' : 'Aceptar'}</Btn>
+              {status === 'pendiente' && <Btn variant="ghost" onClick={() => void resolve(a, 'rechazado')}>Rechazar</Btn>}
+            </div>
           </li>
         ))}
       </ul>

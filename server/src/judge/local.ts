@@ -194,15 +194,16 @@ export function localJudge(q: QuestionRow, answer: string): Judgment {
   // Creativas / hipotéticas / absurdas: validez básica + obviedad.
   const isObvious = q.obvious.some((o) => fuzzyEquals(norm, o));
   const words = norm.split(' ').filter(Boolean).length;
-  let tier = isObvious ? 1 : 3;
-  if (!isObvious && words >= 3 && words <= 12) tier = 3; // elaborada pero sin poder juzgar la gracia
+  // Sin IA no se puede juzgar la gracia: se premia el esfuerzo (una idea elaborada vale más que una palabra suelta).
+  // La rareza observada (frecuencia real) puede subirla un escalón más.
+  const tier = isObvious ? 1 : words >= 3 ? 4 : 3;
   const rarity = rarityByTier(tier).id;
   return {
     ...base,
     isValid: true,
     invalidReason: '',
     canonical: norm.slice(0, 60),
-    originality: isObvious ? 10 : 40,
+    originality: [0, 10, 25, 45, 65][tier]!,
     rarity,
     explanation: line(rarity, norm),
   };
