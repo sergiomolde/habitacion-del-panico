@@ -777,4 +777,133 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
     notes: 'Acción cotidiana.',
     obvious: ['ducharme', 'bajar al sótano', 'abrir la puerta', 'decir ahora vuelvo'],
   },
+  // ═════════════ AMPLIACIÓN (q186–q209): 40 preguntas por tipo; refuerza los packs con menos ═════════════
+  // ── Objetivas ──
+  {
+    id: 'q186', text: 'Nombra un personaje de Stranger Things.', type: 'objetiva', pack: 'series', difficulty: 1,
+    notes: 'Personaje o criatura de la serie Stranger Things (cualquier temporada).',
+    obvious: ['eleven', 'once', 'will', 'dustin', 'hopper'],
+    accepted: ['eleven|once|el#1', 'will byers|will#1', 'mike wheeler|mike#1', 'dustin henderson|dustin#1', 'jim hopper|hopper#1', 'lucas sinclair|lucas#2', 'max mayfield|max#2', 'steve harrington|steve#2', 'joyce byers|joyce#2', 'nancy wheeler|nancy#2', 'eddie munson|eddie#2', 'vecna|henry creel|uno#2', 'demogorgon#2', 'jonathan byers|jonathan#3', 'robin buckley|robin#3', 'azotamentes|el azotamentes|mind flayer#3', 'billy hargrove|billy#3', 'erica sinclair|erica#3', 'martin brenner|brenner|papa#3', 'bob newby|bob#3', 'barb|barbara holland#3', 'murray bauman|murray#4', 'argyle#4', 'kali|ocho#4', 'demodogo|demodog#4'],
+  },
+  {
+    id: 'q187', text: 'Nombra un personaje de la saga Resident Evil.', type: 'objetiva', pack: 'videojuegos', difficulty: 2,
+    notes: 'Personaje o criatura de los videojuegos de Resident Evil (las películas de imagen real también valen si el personaje existe).',
+    obvious: ['leon', 'jill', 'wesker', 'nemesis'],
+    accepted: ['leon s kennedy|leon kennedy|leon#1', 'jill valentine|jill#1', 'chris redfield|chris#1', 'albert wesker|wesker#1', 'lady dimitrescu|alcina dimitrescu|dimitrescu#1', 'claire redfield|claire#2', 'ada wong|ada#2', 'nemesis|nemesis t-type#2', 'mr x|señor x|tyrant#2', 'ethan winters|ethan#2', 'ashley graham|ashley#2', 'karl heisenberg|heisenberg#2', 'barry burton|barry#3', 'rebecca chambers|rebecca#3', 'carlos oliveira|carlos#3', 'sherry birkin|sherry#3', 'william birkin|birkin#3', 'ramon salazar|salazar#3', 'osmund saddler|saddler#3', 'luis sera|luis#3', 'madre miranda|mother miranda|miranda#3', 'jack baker|jack#3', 'mia winters|mia#3', 'el mercader|merchant#3', 'hunk#4', 'ozwell spencer|spencer#4', 'jake muller|jake#4', 'piers nivans|piers#4'],
+  },
+  {
+    id: 'q188', text: 'Nombra una festividad del mundo dedicada a los muertos o a los espíritus.', type: 'objetiva', pack: 'general', difficulty: 2,
+    notes: 'Celebración real (actual o histórica) relacionada con difuntos, ánimas o espíritus. Leyendas sueltas no valen.',
+    obvious: ['halloween', 'dia de muertos', 'todos los santos'],
+    accepted: ['halloween#1', 'día de muertos|dia de muertos|dia de los muertos#1', 'todos los santos|dia de todos los santos#1', 'día de difuntos|dia de difuntos|dia de los fieles difuntos#2', 'samhain|samaín|samain#2', 'noche de walpurgis|walpurgis#3', 'obon|festival obon|bon#3', 'festival de los fantasmas hambrientos|zhongyuan|mes de los fantasmas#3', 'qingming|festival qingming#4', 'chuseok#4', 'famadihana#4', 'pchum ben#4', 'gai jatra#4', 'santa muerte#4', 'noche de ánimas|noche de animas#3'],
+  },
+  {
+    id: 'q189', text: 'Nombra una película dirigida por John Carpenter.', type: 'objetiva', pack: 'culto', difficulty: 3,
+    notes: 'Largometraje dirigido por John Carpenter (no solo producido o con su música). Comprueba la autoría.',
+    obvious: ['halloween', 'la cosa'],
+    accepted: ['halloween|la noche de halloween#1', 'la cosa|the thing|el enigma de otro mundo#1', 'la niebla|the fog#2', 'christine#2', 'están vivos|estan vivos|they live#2', 'golpe en la pequeña china|golpe en la pequena china|big trouble in little china#2', '1997 rescate en nueva york|rescate en nueva york|escape from new york#2', 'asalto a la comisaría del distrito 13|asalto al distrito 13|assault on precinct 13#3', 'el príncipe de las tinieblas|el principe de las tinieblas|prince of darkness#3', 'en la boca del miedo|in the mouth of madness#3', 'vampiros|vampires#3', 'starman#3', 'el pueblo de los malditos|village of the damned#3', 'dark star#4', 'fantasmas de marte|ghosts of mars#4', 'the ward|la sala#4', 'memorias de un hombre invisible#4', '2013 rescate en los ángeles|rescate en los angeles|escape from la#3'],
+  },
+  // ── Creativas ──
+  {
+    id: 'q190', text: 'Inventa el título de una serie de terror ambientada en tu comunidad de vecinos.', type: 'creativa', pack: 'series', difficulty: 2,
+    notes: 'Título inventado. Premia los juegos de palabras con la vida vecinal (derramas, juntas, el del quinto).',
+    obvious: ['el vecino', 'la que se avecina', 'aqui no hay quien viva'],
+  },
+  {
+    id: 'q191', text: 'Inventa el nombre de una carta maldita de un juego de cartas coleccionables.', type: 'creativa', pack: 'friki', difficulty: 2,
+    notes: 'Nombre de carta inventado (puede incluir efecto breve).',
+    obvious: ['carta maldita', 'la muerte', 'el demonio'],
+  },
+  {
+    id: 'q192', text: 'Inventa un logro de videojuego que solo se desbloquee en una casa encantada.', type: 'creativa', pack: 'videojuegos', difficulty: 2,
+    notes: 'Nombre de logro o trofeo (con o sin condición).',
+    obvious: ['sobrevive la noche', 'cazafantasmas', 'no morir'],
+  },
+  {
+    id: 'q193', text: 'Inventa el lema de la academia donde estudian los asesinos de slasher.', type: 'creativa', pack: 'villanos', difficulty: 2,
+    notes: 'Lema breve. Premia las referencias a los clichés del slasher (andar despacio, volver siempre).',
+    obvious: ['nunca corras', 'siempre vuelve', 'mata o muere'],
+  },
+  {
+    id: 'q194', text: 'Inventa una superstición nueva que todo el mundo debería respetar.', type: 'creativa', pack: 'general', difficulty: 1,
+    notes: 'Superstición inventada (no vale una existente como el gato negro).',
+    obvious: ['no pasar bajo una escalera', 'no romper un espejo', 'el gato negro'],
+  },
+  // ── Absurdas ──
+  {
+    id: 'q195', text: '¿Qué prueba pondría Drácula en un reality de supervivencia?', type: 'absurda', pack: 'series', difficulty: 2,
+    notes: 'Prueba concreta con lógica vampírica o televisiva.',
+    obvious: ['donar sangre', 'aguantar el sol', 'comer ajo'],
+  },
+  {
+    id: 'q196', text: '¿Qué haría un hombre lobo en un videoclub de los 90?', type: 'absurda', pack: 'culto', difficulty: 1,
+    notes: 'Acción breve. Las referencias a películas de licántropos o a la cultura del videoclub suman.',
+    obvious: ['aullar', 'alquilar una peli de lobos', 'comerse al dependiente'],
+  },
+  // ── Hipotéticas ──
+  {
+    id: 'q197', text: 'Si pudieras entrar durante un episodio en una serie de terror, ¿en cuál sería?', type: 'hipotetica', pack: 'series', difficulty: 1,
+    notes: 'Serie real de terror, misterio o fantasía oscura.',
+    obvious: ['stranger things', 'the walking dead', 'american horror story'],
+  },
+  {
+    id: 'q198', text: 'Si un personaje de serie te acompañara a una casa encantada, ¿a quién elegirías?', type: 'hipotetica', pack: 'series', difficulty: 2,
+    notes: 'Personaje de una serie real (de cualquier género). Premia la lógica: quién sería útil o divertido.',
+    obvious: ['eleven', 'rick grimes', 'sherlock holmes'],
+  },
+  {
+    id: 'q199', text: 'Si tu casa estuviera encantada, ¿qué habitación tendría más fantasmas?', type: 'hipotetica', pack: 'general', difficulty: 1,
+    notes: 'Estancia de una casa (con o sin motivo).',
+    obvious: ['el sotano', 'el baño', 'el desvan'],
+  },
+  {
+    id: 'q200', text: 'Si tuvieras que vivir en una época histórica llena de monstruos, ¿cuál elegirías?', type: 'hipotetica', pack: 'general', difficulty: 2,
+    notes: 'Época, siglo o periodo histórico real.',
+    obvious: ['la edad media', 'la prehistoria', 'la epoca victoriana'],
+  },
+  {
+    id: 'q201', text: 'Si pudieras usar un arma de videojuego contra un fantasma, ¿cuál sería?', type: 'hipotetica', pack: 'videojuegos', difficulty: 1,
+    notes: 'Arma u objeto de un videojuego real.',
+    obvious: ['la aspiradora de luigi', 'la motosierra', 'la escopeta'],
+  },
+  {
+    id: 'q202', text: 'Si fueras el jefe final de un videojuego de terror, ¿cuál sería tu punto débil?', type: 'hipotetica', pack: 'videojuegos', difficulty: 2,
+    notes: 'Punto débil concreto. Premia lo personal o cotidiano.',
+    obvious: ['la luz', 'el agua', 'la cabeza'],
+  },
+  {
+    id: 'q203', text: 'Si pudieras salvar a un personaje secundario de una película de culto, ¿a quién salvarías?', type: 'hipotetica', pack: 'culto', difficulty: 3,
+    notes: 'Personaje secundario de una película real que muere o lo pasa mal en la trama.',
+    obvious: ['barb', 'el perro', 'el mejor amigo'],
+  },
+  {
+    id: 'q204', text: 'Si te dieran un papel en una película de serie B, ¿qué criatura absurda querrías que te persiguiera?', type: 'hipotetica', pack: 'culto', difficulty: 2,
+    notes: 'Criatura de serie B (real o inventada). Premia lo ridículo: tomates asesinos, tiburones voladores.',
+    obvious: ['un tiburon', 'un zombi', 'tomates asesinos'],
+  },
+  {
+    id: 'q205', text: 'Si pudieras invocar a un personaje de manga o anime para que te defendiera de un demonio, ¿a quién?', type: 'hipotetica', pack: 'friki', difficulty: 1,
+    notes: 'Personaje de manga o anime real.',
+    obvious: ['goku', 'naruto', 'saitama'],
+  },
+  {
+    id: 'q206', text: 'Si tu grupo de rol se perdiera en una mansión maldita, ¿qué clase de personaje serías?', type: 'hipotetica', pack: 'friki', difficulty: 2,
+    notes: 'Clase o rol de juego de rol (real o inventada), idealmente con lógica de supervivencia.',
+    obvious: ['mago', 'guerrero', 'picaro'],
+  },
+  {
+    id: 'q207', text: 'Si un villano de terror diera una charla motivacional, ¿qué consejo daría?', type: 'hipotetica', pack: 'villanos', difficulty: 2,
+    notes: 'Consejo breve con la lógica de un villano concreto o del género.',
+    obvious: ['nunca te rindas', 'sigue adelante', 'vuelve siempre'],
+  },
+  {
+    id: 'q208', text: 'Si Freddy Krueger se colara esta noche en tus sueños, ¿qué soñarías para defenderte?', type: 'hipotetica', pack: 'villanos', difficulty: 2,
+    notes: 'Sueño, objeto o situación que se pueda soñar. Premia el ingenio.',
+    obvious: ['que me despierto', 'que soy superman', 'con mi madre'],
+  },
+  {
+    id: 'q209', text: 'Si heredaras un faro abandonado en una isla con niebla, ¿qué harías con él?', type: 'hipotetica', pack: 'lugares', difficulty: 1,
+    notes: 'Plan concreto (vivir, vender, reformar…).',
+    obvious: ['venderlo', 'quemarlo', 'un airbnb'],
+  },
 ];

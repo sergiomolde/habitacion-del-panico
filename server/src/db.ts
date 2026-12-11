@@ -154,6 +154,7 @@ export class Db {
 
 export const db = new Db(driver);
 export const dbReady = () => driver().then(() => undefined);
+export const reseed = async () => seed(await driver());
 
 // ── Semilla inicial (idempotente, segura con varias instancias a la vez) ──
 async function seed(d: Driver) {
@@ -168,8 +169,8 @@ async function seed(d: Driver) {
     });
     await q(`INSERT INTO packs (id, name, description, icon, sort) VALUES ${values.join(', ')} ON CONFLICT (id) DO NOTHING`, params);
   }
-  const questions = ((await q('SELECT COUNT(*) AS n FROM questions'))[0] as { n: number }).n;
-  if (questions === 0) {
+  // Siempre: así las preguntas nuevas de la semilla llegan a bases ya creadas (las existentes no se tocan).
+  {
     const params: unknown[] = [];
     const values = SEED_QUESTIONS.map((s) => {
       params.push(s.id, s.text, s.type, s.pack, s.difficulty, s.notes ?? '', JSON.stringify(s.obvious ?? []), JSON.stringify(s.accepted ?? []), now, now);

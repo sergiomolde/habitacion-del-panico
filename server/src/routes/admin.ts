@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { RARITY_BY_ID, todayKey, type RarityId } from '@hdp/shared';
 import { db } from '../db.js';
+import { SEED_QUESTIONS } from '../data/questions.js';
 import { config } from '../config.js';
 import { aiEnabled } from '../judge/index.js';
 import { estimateCostUsd } from '../judge/types.js';
@@ -173,7 +174,8 @@ admin.delete('/questions/:id', async (req, res) => {
     (JSON.parse(r.question_ids) as string[]).includes(id),
   );
   invalidateQuestions();
-  if (used || scheduled) {
+  // Las de la semilla se desactivan: si se borrasen, volverían en el siguiente arranque.
+  if (used || scheduled || SEED_QUESTIONS.some((s) => s.id === id)) {
     // Conservar la integridad del archivo: se desactiva en lugar de borrar.
     await db.run('UPDATE questions SET active = 0, updated_at = ? WHERE id = ?', Date.now(), id);
     res.json({ ok: true, deactivated: true });

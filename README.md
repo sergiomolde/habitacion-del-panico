@@ -116,7 +116,7 @@ shared/   tipos y reglas comunes (categorías, rangos, fases, protocolo multijug
 server/   Node + Express 5 + PostgreSQL (pg en producción, PGlite en local y en tests)
   sql/migrations/  migraciones versionadas (0001_init.sql, 0002_…, todo en el esquema «hdp»)
   scripts/migrate.ts  aplica las migraciones pendientes (npm run db:migrate)
-  src/data/questions.ts  las 136 preguntas y 11 packs de la semilla
+  src/data/questions.ts  las 160 preguntas (40 de cada tipo) y 11 packs de la semilla
   src/judge/     jurado: filtro previo, caché, IA (Claude), juez local, mezcla con rareza observada
   src/game/      partidas (autoridad del servidor), selección diaria, preguntas
   src/routes/    API pública y API de administración
@@ -228,8 +228,8 @@ resolverían y la arquitectura está preparada para ello.
 
 ## Verificado
 
-- `npm test`: 35 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
-  expresiones renderizados como en la tarjeta para compartir, migración del perfil guardado) en **Node 22.23 y Node 20.20**: carga completa de la semilla (136 preguntas, 11 packs),
+- `npm test`: 36 tests del servidor (incluidas las migraciones) y 19 del cliente (los 15 aspectos con las 7
+  expresiones renderizados como en la tarjeta para compartir, migración del perfil guardado) en **Node 22.23 y Node 20.20**: carga completa de la semilla (160 preguntas, 11 packs; las que falten se añaden al arrancar),
   limitador compartido, filtro previo, juez local, mezcla de rareza, selección diaria en 200 semillas, partidas
   completas, duplicados concurrentes, reloj, tiempo agotado, aislamiento entre jugadores, y una sala multijugador
   completa por HTTP (7 rondas, tiempo agotado, podio, puntos = suma de veredictos del servidor, revancha, intrusos).
