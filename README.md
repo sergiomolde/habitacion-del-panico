@@ -1,5 +1,7 @@
 # 🩸 HABITACIÓN DEL PÁNICO
 
+[![CI](https://github.com/sergiomolde/habitacion-del-panico/actions/workflows/ci.yml/badge.svg)](https://github.com/sergiomolde/habitacion-del-panico/actions/workflows/ci.yml)
+
 Videojuego web de preguntas abiertas en el que **gana la respuesta más rara que siga siendo válida**. Un jurado de IA
 (Claude) comprueba cada respuesta y decide su rareza; el servidor calcula la puntuación. Universo de terror, cine de
 culto y humor absurdo, con cinco protagonistas (Roberto, Natalia, Sergio, Nybu y Eric) y una habitación que se
@@ -154,7 +156,7 @@ Publicado en **https://habitacion-del-panico.netlify.app**.
   si ese rol existe.
 - **Integración continua:** `ci.yml` ejecuta tipos, tests y build en Ubuntu y Windows con Node 20 y 22, y las
   pruebas E2E completas contra un servidor local. `e2e-preview.yml` lanza las E2E (sin las `@mutante`) contra cada
-  vista previa de Netlify cuando GitHub recibe su estado de despliegue, o a mano con una URL.
+  vista previa de Netlify en cuanto está lista (estado de commit `deploy-preview`), o a mano con una URL.
 - **Consumo del plan gratuito:** cada jugador en una sala hace ~1 petición por segundo. Una partida de 8 personas
   son unas 2.000 invocaciones; vigila el límite mensual de funciones de tu plan.
 

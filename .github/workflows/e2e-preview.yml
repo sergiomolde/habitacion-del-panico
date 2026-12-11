@@ -1,10 +1,12 @@
 name: E2E contra la vista previa
 
-# Netlify publica un «deployment status» en GitHub cuando termina cada vista previa de un PR.
+# Netlify informa a GitHub de cada vista previa de un PR con un estado de commit
+# («netlify/<proyecto>/deploy-preview»; target_url = URL de la vista previa cuando el estado es «success»).
+# GitHub lee este workflow desde la rama principal para los eventos «status».
 # Las vistas previas comparten la base de datos de producción, así que aquí NO se ejecutan las
 # pruebas @mutante (el filtro está en playwright.config.ts al definir E2E_BASE_URL).
 on:
-  deployment_status:
+  status:
   workflow_dispatch:
     inputs:
       url:
@@ -18,15 +20,16 @@ jobs:
   e2e:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       !contains(github.event.deployment.environment, 'roduction'))
+      (github.event.state == 'success' &&
+       endsWith(github.event.context, '/deploy-preview') &&
+       startsWith(github.event.target_url, 'https://deploy-preview-'))
     runs-on: ubuntu-latest
     env:
-      E2E_BASE_URL: ${{ github.event.inputs.url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      E2E_BASE_URL: ${{ github.event.inputs.url || github.event.target_url }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.deployment.sha || github.sha }}
+          ref: ${{ github.event.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
